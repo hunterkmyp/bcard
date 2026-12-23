@@ -4,7 +4,7 @@ const SUIT = ['태양', '잎', '불꽃', '심연'];
 const RN = { 11: 'J', 12: 'Q', 13: 'K', 14: 'A' };
 const LEAD = [['장인 왕 토린', '수석 발명가 핑클', '대왕 발렌티누스 3세'], ['진주 여왕 네리사', '여왕 실바니아', '바람의 현자 아에로스'],
   ['갈기 군주 레오니스', '보석 군주 크리스탈', '대족장 바르카스'], ['가면 군주 모라크', '조수 군주 탈라사', '망령 군주 카론']];
-const RACE = ['멜리스인', '실바리', '브론단', '푸카', '아에리', '나이아드', '카르족', '모르나크', '스킬라', '펠루', '잿망령', '니브'];
+const RACE = ['멜리스인', '실바리', '브론단', '푸카', '아에리', '나이아드', '카르족', '모르나크', '스킬라', '펠루', '잿망령', '니브', '대장간', '조련사', '뱃길', '상단', '성소', '주막', '군단', '원로회', '용병 회관', '학자', '초대'];
 // 족보: 이름, 칩, 배수, 레벨당 칩, 레벨당 배수, 문장 그림
 const HAND = {
   high: ['하이 카드', 5, 1, 10, 1, 'melis'], pair: ['원 페어', 10, 2, 15, 1, 'silvari'], two: ['투 페어', 20, 2, 20, 1, 'brondan'],
@@ -14,8 +14,10 @@ const HAND = {
 const HKEYS = Object.keys(HAND), SECRET = ['five', 'fhouse', 'ffive'];
 const EMB = { melis: '태양 문장', silvari: '잎새 문장', brondan: '모루 문장', puka: '톱니 문장', aeri: '깃털 문장', naiad: '파도 문장', kar: '불뿔 문장', mornak: '가면 문장', scylla: '바다뱀 문장', pelu: '사자 문장', ashwraith: '등불 문장', niv: '보석 문장' };
 const ENH = { bonus: ['푸른 카드', '칩 +30'], mult: ['붉은 카드', '배수 +4'], wild: ['무지개 카드', '모든 문양으로 침'], glass: ['수정 카드', '배수 ×2, 1/4 확률로 깨짐'],
-  steel: ['강철 카드', '손에 들고 있으면 배수 ×1.5'], stone: ['바위 카드', '칩 +50, 숫자와 문양 없음'], gold: ['황금 카드', '전투가 끝날 때 손에 있으면 금화 +3'] };
-const ED = { foil: ['은빛', '칩 +50', 2], holo: ['별빛', '배수 +10', 3], poly: ['무지갯빛', '배수 ×1.5', 5] };
+  steel: ['강철 카드', '손에 들고 있으면 배수 ×1.5'], stone: ['바위 카드', '칩 +50, 숫자와 문양 없음'], gold: ['황금 카드', '전투가 끝날 때 손에 있으면 금화 +3'], lucky: ['행운 카드', '1/5 확률로 배수 +20, 1/15 확률로 금화 +20'] };
+const ED = { foil: ['은빛', '칩 +50', 2], holo: ['별빛', '배수 +10', 3], poly: ['무지갯빛', '배수 ×1.5', 5], nega: ['공허빛', '영웅 자리 +1', 5] };
+const SEAL = { gold: ['황금 인장', '득점하면 금화 +3'], red: ['붉은 인장', '한 번 더 발동'], blue: ['푸른 인장', '전투가 끝날 때 손에 있으면 마지막에 낸 족보의 문장을 얻음'], purple: ['보라 인장', '버리면 무작위 주문을 얻음'] };
+const STK = { et: ['맹세', '팔거나 없앨 수 없음'], pe: ['덧없음', '전투 5번 뒤 힘을 잃음'], re: ['품삯', '1개로 데려오지만 전투가 끝날 때마다 금화 -3'] };
 
 const suitM = s => ({ d: `득점한 ${SUIT[s]} 카드마다 배수 +3`, card: (S, c) => S.is(c, s) && { m: 3 } });
 const has = (k, o, t) => ({ d: `${HAND[k][0]}가 들어간 족보면 ${t}`, hand: S => S.has(k) && o });
@@ -31,7 +33,7 @@ const H = {   // r 등급(1 일반 2 고급 3 희귀 4 전설)
   brunhild: { n: '브룬힐드', r: 2, d: '카드를 3장 이하로 내면 배수 +18', hand: S => S.cards.length <= 3 && { m: 18 } },
   pip: { n: '핍', r: 2, d: j => `상점을 새로고침할 때마다 배수 +2 (지금 +${j.v || 0})`, hand: (S, j) => j.v && { m: j.v }, reroll: (G, j) => { j.v = (j.v || 0) + 2; } },
   cog: { n: '코그', r: 2, d: '득점한 강화 카드마다 칩 +30, 배수 +3', card: (S, c) => c.e && { c: 30, m: 3 } },
-  tinker: { n: '팅커', r: 3, d: '전투의 마지막 핸드에서 득점 카드가 한 번 더 발동', rep: S => S.G.hands == 0 ? 1 : 0 },
+  tinker: { n: '팅커', r: 3, d: '전투의 마지막 핸드에서 득점 카드가 한 번 더 발동', rep: S => S.last ? 1 : 0 },
   ciel: { n: '시엘', r: 1, ...has('straight', { c: 100 }, '칩 +100') },
   aura: { n: '아우라', r: 2, d: j => `스트레이트를 낼 때마다 칩 +20 성장 (지금 +${j.v || 0})`, before: (S, j) => { if (S.has('straight')) { j.v = (j.v || 0) + 20; return 1; } }, hand: (S, j) => j.v && { c: j.v } },
   windrick: { n: '윈드릭', r: 2, d: '득점한 2·3·4·5가 한 번 더 발동', rep: (S, c) => c.r <= 5 && c.e != 'stone' ? 1 : 0 },
@@ -61,9 +63,124 @@ const H = {   // r 등급(1 일반 2 고급 3 희귀 4 전설)
   voltar: { n: '볼타르', r: 4, d: '득점한 모든 카드가 한 번 더 발동', rep: () => 1 },
   vortex: { n: '볼텍스', r: 4, d: '손에 남은 카드마다 배수 ×1.2', held: () => ({ x: 1.2 }) },
 };
+// ---- 발라트로 규모로 늘린 영웅 110명 (g = 무리 번호: 같은 무리끼리 인연) ----
+const facesOf = cs => cs.filter(c => c.e != 'stone' && c.r > 10 && c.r < 14), cnt = (G, f) => G ? G.cards.filter(f).length : 0, rn = r => RN[r] || r;
+const rSuit = (G, A) => Math.floor(A.rnd(G) * 4), grow = (j, n) => { j.v = (j.v || 0) + n; return 1; }, pc = x => Math.round(x * 100) / 100;
+Object.assign(H, {
+  dworin: { g: 12, n: '드워린', f: '수석 장인 드워린', r: 2, d: (j, G) => `덱의 강철 카드마다 ×0.2 (지금 ×${pc(1 + .2 * cnt(G, c => c.e == 'steel'))})`, hand: S => { const n = cnt(S.G, c => c.e == 'steel'); return n && { x: 1 + .2 * n }; } },
+  grom: { g: 12, n: '그롬', f: '대단조장 그롬', r: 1, d: (j, G) => `덱의 바위 카드마다 칩 +25 (지금 +${25 * cnt(G, c => c.e == 'stone')})`, hand: S => { const n = cnt(S.G, c => c.e == 'stone'); return n && { c: 25 * n }; } },
+  lsmith: { g: 12, n: '루미안 장인', f: '루미안 장인 지구 대장장이', r: 3, d: '득점한 강화 카드가 한 번 더 발동', rep: (S, c) => c.e ? 1 : 0 },
+  morg: { g: 12, n: '모르그', f: '용암 대장장이 모르그', r: 3, d: j => `수정 카드가 깨질 때마다 ×0.75 성장 (지금 ×${1 + (j.v || 0)})`, hand: (S, j) => j.v && { x: 1 + j.v }, broke: (G, j, n) => grow(j, .75 * n) },
+  smith: { g: 12, n: '도로', f: '대장장이 도로', r: 2, d: '전투를 시작할 때 덱에 바위 카드 1장을 넣음', start: (G, j, A) => A.addCard(G, { ...A.randPlain(G), e: 'stone' }) },
+  smith2: { g: 12, n: '군', f: '서리 대장장이 군', r: 1, d: '손에 남은 가장 낮은 카드 칩의 2배만큼 배수', hand: S => { const h = S.rest.filter(c => c.e != 'stone'); if (!h.length) return; const c = h.reduce((a, b) => b.r < a.r ? b : a); return !S.dead(c) && { m: 2 * S.chip(c) }; } },
+  smith3: { g: 12, n: '타릭', f: '청동 대장장이 타릭', r: 2, d: '득점한 J·Q·K가 황금 카드로 바뀜', before: S => { const f = S.scored.filter(c => S.face(c) && !S.dead(c)); f.forEach(c => c.e = 'gold'); return f.length; } },
+  echo: { g: 12, n: '에코', f: '가면 장인 에코', r: 3, d: '맨 왼쪽 영웅의 능력을 따라 함', copy: 2 },
+  amethyst: { g: 12, n: '아메시스트', f: '수정 장인 장로 아메시스트', r: 2, d: '득점한 태양 카드마다 금화 +1', card: (S, c) => S.is(c, 0) && { g: 1 } },
+  orin: { g: 12, n: '오르인', f: '광부 반장 오르인', r: 1, d: '득점한 황금 카드마다 금화 +4', card: (S, c) => c.e == 'gold' && { g: 4 } },
+  ashst: { g: 13, n: '벨록', f: '창백한 마부 벨록', r: 2, d: '손에 남은 카드의 능력이 한 번 더 발동', hrep: () => 1 },
+  canyonst: { g: 13, n: '브루그', f: '협곡 사육사 브루그', r: 2, d: j => `J·Q·K 득점 없이 연달아 낸 핸드마다 배수 +1 (지금 +${j.v || 0})`, before: (S, j) => { if (S.scored.some(c => S.face(c))) { j.v = 0; return 0; } return grow(j, 1); }, hand: (S, j) => j.v && { m: j.v } },
+  cloudst: { g: 13, n: '세라', f: '깃털 조련사 세라', r: 1, d: '덱에 남은 카드 1장마다 칩 +2', hand: S => S.G.draw.length && { c: 2 * S.G.draw.length } },
+  cogsst: { g: 13, n: '기즈모', f: '태엽 정비사 기즈모', r: 2, d: j => `6번째 핸드마다 배수 ×4 (${(j.v || 0) % 6}/6)`, before: (S, j) => { grow(j, 1); return 0; }, hand: (S, j) => j.v && j.v % 6 == 0 && { x: 4 } },
+  gor: { g: 13, n: '고르', f: '화산 마구간지기 고르', r: 1, d: j => `배수 +${20 - (j.v || 0)}, 전투마다 4씩 줄고 0이 되면 떠남`, hand: (S, j) => ({ m: 20 - (j.v || 0) }), turn: (G, j) => { grow(j, 4); if (j.v >= 20) j.gone = '쉬러 떠났습니다'; } },
+  istable: { g: 13, n: '아리아', f: '별빛 안내인 아리아', r: 1, d: j => `칩 +${100 - (j.v || 0)}, 핸드마다 5씩 줄고 0이 되면 떠남`, hand: (S, j) => ({ c: 100 - (j.v || 0) }), after: (S, j) => { grow(j, 5); if (j.v >= 100) j.gone = '별빛을 따라 떠났습니다'; } },
+  jungst: { g: 13, n: '악어 조련사', f: '그림자 늪 악어 조련사', r: 1, d: '배수 +15, 전투마다 1/6 확률로 떠남', hand: () => ({ m: 15 }), turn: (G, j, A) => { if (A.chance(G, 1, 6)) j.gone = '늪으로 돌아갔습니다'; } },
+  karna: { g: 13, n: '카르나', f: '와이번 조련사 카르나', r: 1, d: '남은 버리기가 0이면 배수 +15', hand: S => S.G.disc < 1 && { m: 15 } },
+  mushst: { g: 13, n: '모모', f: '포자 사육사 모모', r: 2, d: j => `덱에 카드가 늘어날 때마다 ×0.25 성장 (지금 ×${1 + (j.v || 0)})`, hand: (S, j) => j.v && { x: 1 + j.v }, add: (G, j, n) => grow(j, .25 * n) },
+  obsst: { g: 13, n: '카이론', f: '용비늘 조련사 카이론', r: 2, d: (j, G) => `이번 모험에서 건너뛴 전투마다 ×0.25 (지금 ×${1 + .25 * (G ? G.skips : 0)})`, hand: S => S.G.skips && { x: 1 + .25 * S.G.skips } },
+  silverst: { g: 13, n: '실비아', f: '은빛 조련사 실비아', r: 1, d: '득점한 10과 4마다 칩 +10, 배수 +4', card: (S, c) => S.num(c) && (c.r == 10 || c.r == 4) && { c: 10, m: 4 } },
+  steelst: { g: 13, n: '토르비', f: '빙벽 목동 토르비', r: 3, d: j => `이번 전투에서 버린 J마다 ×0.5 (지금 ×${1 + .5 * (j.v || 0)})`, start: (G, j) => { j.v = 0; }, disc: (G, j, n, cs) => { j.v = (j.v || 0) + cs.filter(c => c.r == 11 && c.e != 'stone').length; }, hand: (S, j) => j.v && { x: 1 + .5 * j.v } },
+  stable1: { g: 13, n: '헨', f: '마구간지기 헨', r: 2, d: j => `정해진 문양을 버릴 때마다 칩 +3 성장, 문양은 전투마다 바뀜 (${SUIT[j.s == null ? 1 : j.s]}, 지금 +${j.v || 0})`, start: (G, j, A) => { j.s = rSuit(G, A); }, disc: (G, j, n, cs) => { j.v = (j.v || 0) + 3 * cs.filter(c => c.e != 'stone' && (c.s == j.s || c.e == 'wild')).length; }, hand: (S, j) => j.v && { c: j.v } },
+  stable2: { g: 13, n: '잉가', f: '썰매꾼 잉가', r: 1, d: j => `핸드를 낼 때마다 배수 +1, 버릴 때마다 -1 (지금 +${j.v || 0})`, before: (S, j) => grow(j, 1), disc: (G, j) => { j.v = Math.max(0, (j.v || 0) - 1); }, hand: (S, j) => j.v && { m: j.v } },
+  stable3: { g: 13, n: '카림', f: '대상 우두머리 카림', r: 1, d: j => `카드를 꼭 4장 내면 칩 +4 성장 (지금 +${j.v || 0})`, before: (S, j) => S.cards.length == 4 && grow(j, 4), hand: (S, j) => j.v && { c: j.v } },
+  rockst: { g: 13, n: '가오리 조련', f: '전초기지 가오리 조련사', r: 2, d: j => `투 페어가 들어간 족보를 내면 배수 +2 성장 (지금 +${j.v || 0})`, before: (S, j) => S.has('two') && grow(j, 2), hand: (S, j) => j.v && { m: j.v } },
+  ferry: { g: 14, n: '다리지기', f: '다리지기 노인', r: 2, d: '플러시와 스트레이트를 4장으로도 만들 수 있음', four: 1 },
+  ferry1: { g: 14, n: '카이', f: '진주 뱃사공 카이', r: 2, d: '스트레이트에서 숫자를 한 칸씩 건너뛰어도 됨', short: 1 },
+  ferry2: { g: 14, n: '로렌조', f: '중립 항구장 로렌조', r: 2, d: '태양과 불꽃, 잎과 심연을 같은 문양으로 침', smear: 1 },
+  ferry3: { g: 14, n: '바르토', f: '황금 조선소장 바르토', r: 1, d: '낸 카드가 모두 득점함', splash: 1 },
+  elen: { g: 14, n: '엘렌', f: '노을 등대지기 엘렌', r: 2, d: '모든 확률이 2배 (1/4 → 2/4)', luck: 1 },
+  marco: { g: 14, n: '마르코', f: '등대지기 마르코', r: 2, d: '이자를 받을 때 금화 5개마다 금화 +1 더', moon: 1 },
+  fisher: { g: 14, n: '올라프', f: '얼음낚시꾼 올라프', r: 1, d: '전투가 끝날 때마다 판매 값 +3', turn: (G, j) => { j.val = (j.val || 0) + 3; } },
+  rachel: { g: 14, n: '레이첼', f: '해적 여왕 레이첼', r: 2, d: j => `전투를 시작할 때 오른쪽 영웅을 쫓아내고 판매 값의 2배만큼 배수 성장 (지금 +${j.v || 0})`, start: (G, j, A) => { const i = G.heroes.indexOf(j), t = G.heroes[i + 1]; if (t && !t.et) { grow(j, 2 * A.sellPrice(t)); t.gone = '레이첼에게 쫓겨났습니다'; } }, hand: (S, j) => j.v && { m: j.v } },
+  sky: { g: 14, n: '스카이', f: '비행선 선장 스카이', r: 3, d: '전투의 첫 핸드가 1장이면 그 카드를 복제해 손에 넣음', after: (S, j, A) => { if (S.nth == 1 && S.cards.length == 1) { A.addCard(S.G, A.copyCard(S.cards[0]), 1); return '카드를 복제했습니다'; } } },
+  pipi: { g: 14, n: '삐삐', f: '수송대장 삐삐', r: 2, d: '전투의 첫 버리기가 1장이면 그 카드를 없애고 금화 +3', disc: (G, j, n, cs, A) => { if (G.usedDisc == 1 && n == 1) { A.destroy(G, cs); G.gold += 3; } } },
+  goldbig: { g: 15, n: '골드빅', f: '황금 상인왕 골드빅', r: 1, d: '금화를 -20까지 빌려 쓸 수 있음', debt: 20 },
+  hermit: { g: 15, n: '떠돌이 상인', f: '떠돌이 상인', r: 1, d: '상점마다 첫 새로고침이 공짜', chaos: 1 },
+  shop: { g: 15, n: '미라', f: '잡화상 미라', r: 1, d: '다른 영웅들의 판매 값 합만큼 배수', hand: (S, j) => { const v = S.G.heroes.reduce((a, x) => a + (x == j ? 0 : S.A.sellPrice(x)), 0); return v && { m: v }; } },
+  shop2: { g: 15, n: '보르', f: '털가죽 상인 보르', r: 1, d: '가진 금화 5개마다 배수 +2', hand: S => S.G.gold >= 5 && { m: 2 * Math.floor(S.G.gold / 5) } },
+  shop3: { g: 15, n: '자밀', f: '사막 상인 자밀', r: 3, d: j => `카드를 팔 때마다 ×0.25 성장, 우두머리를 잡으면 처음으로 (지금 ×${1 + (j.v || 0)})`, sold: (G, j) => grow(j, .25), boss: (G, j) => { j.v = 0; }, hand: (S, j) => j.v && { x: 1 + j.v } },
+  shop4: { g: 15, n: '교역상', f: '등대섬 교역상', r: 2, d: '팔면 「두 배」 징표를 얻음', sell: (G, j, A) => { A.addTag(G, 'double'); } },
+  tshop: { g: 15, n: '타르쿠스상', f: '타르쿠스 교역상', r: 2, d: '전투가 끝날 때마다 모든 영웅의 판매 값 +1', turn: G => { G.heroes.forEach(x => x.val = (x.val || 0) + 1); } },
+  temple: { g: 16, n: '루멘', f: '사제 루멘', r: 1, d: '득점한 J·Q·K마다 배수 +5', card: (S, c) => S.face(c) && { m: 5 } },
+  temple2: { g: 16, n: '시라', f: '얼음 사제 시라', r: 2, d: '적 체력의 25% 이상 깎았으면 패배를 한 번 막고 떠남', save: 1 },
+  temple3: { g: 16, n: '오르', f: '태양 사제 오르', r: 1, d: '득점한 8마다 1/4 확률로 주문을 얻음', card: (S, c) => S.num(c) && c.r == 8 && S.p(1, 4) && S.A.giveSpell(S.G) && { t: '주문!' } },
+  ttemple: { g: 16, n: '치유사', f: '정령 치유사', r: 1, d: '득점한 A마다 칩 +20, 배수 +4', card: (S, c) => S.num(c) && c.r == 14 && { c: 20, m: 4 } },
+  serafina: { g: 16, n: '세라피나', f: '대사제 세라피나', r: 2, d: '손에 남은 카드가 모두 잎이나 심연이면 배수 ×3', hand: S => S.rest.every(c => S.is(c, 1) || S.is(c, 3)) && { x: 3 } },
+  skherb: { g: 16, n: '약초사', f: '스킬라 약초사', r: 2, d: 'A가 들어간 스트레이트를 내면 주문을 얻음', hand: S => S.has('straight') && S.scored.some(c => c.r == 14 && c.e != 'stone') && S.real && S.A.giveSpell(S.G) && { t: '주문!' } },
+  hskylla: { g: 16, n: '세르페나', f: '여사제 세르페나', r: 3, d: '금화가 4개 이하일 때 핸드를 내면 주문을 얻음', hand: S => S.G.gold <= 4 && S.real && S.A.giveSpell(S.G) && { t: '주문!' } },
+  mariel: { g: 16, n: '마리엘', f: '산호 주술 장로 마리엘', r: 2, d: '전투를 시작할 때 주문을 얻음 (자리 필요)', start: (G, j, A) => { A.giveSpell(G); } },
+  morgana: { g: 16, n: '모르가나', f: '영혼 인도자 장로 모르가나', r: 2, d: '스트레이트 플러시를 내면 비술을 얻음', hand: S => S.has('straight') && S.has('flush') && S.real && S.A.giveOcc(S.G) && { t: '비술!' } },
+  zula: { g: 16, n: '줄라', f: '대주술사 줄라', r: 1, d: (j, G) => `이번 모험에서 쓴 주문마다 배수 +1 (지금 +${G ? G.spUsed : 0})`, hand: S => S.G.spUsed && { m: S.G.spUsed } },
+  voltz: { g: 16, n: '볼트', f: '번개 주술사 볼트', r: 1, d: '핸드마다 배수 +0~23 (무작위)', hand: S => ({ m: S.real ? Math.floor(S.rnd() * 24) : 11 }) },
+  sephira: { g: 16, n: '세피라', f: '바람 주술사 장로 세피라', r: 2, d: '모든 카드를 J·Q·K로도 침', allface: 1 },
+  tavern: { g: 17, n: '페이', f: '선술집 주인 페이', r: 1, d: '전투마다 버리기 +1회', pass: { disc: 1 } },
+  tavern2: { g: 17, n: '히카', f: '모닥불 주막 히카', r: 2, d: j => `배수 ×${pc(2 - (j.v || 0))}, 버린 카드마다 0.01씩 줄고 1이 되면 떠남`, hand: (S, j) => ({ x: pc(2 - (j.v || 0)) }), disc: (G, j, n) => { grow(j, .01 * n); if (j.v > .995) j.gone = '국물이 바닥났습니다'; } },
+  tavern3: { g: 17, n: '나디아', f: '찻집 주인 나디아', r: 2, d: j => `앞으로 ${10 - (j.v || 0)}번 낼 동안 모든 득점 카드가 한 번 더 발동`, rep: () => 1, after: (S, j) => { grow(j, 1); if (j.v >= 10) j.gone = '찻주전자가 비었습니다'; } },
+  bruno: { g: 17, n: '브루노', f: '선술집 주인 브루노', r: 2, d: j => `손패 +${5 - (j.v || 0)}장, 전투마다 1장씩 줄어듦`, pf: j => ({ size: 5 - (j.v || 0) }), turn: (G, j) => { grow(j, 1); if (j.v >= 5) j.gone = '술통이 비었습니다'; } },
+  pangpang: { g: 17, n: '팡팡', f: '요리 대가 팡팡', r: 1, d: j => `전투가 끝날 때 금화 +${10 - (j.v || 0)}, 매번 2씩 줄어듦`, end: (G, j) => 10 - (j.v || 0), turn: (G, j) => { grow(j, 2); if (j.v >= 10) j.gone = '재료가 떨어졌습니다'; } },
+  bard: { g: 17, n: '리오', f: '음유시인 리오', r: 1, d: '함께 있는 영웅 1명마다 배수 +3', hand: S => ({ m: 3 * S.G.heroes.length }) },
+  seren: { g: 17, n: '세렌', f: '음유시인 길드장 세렌', r: 3, d: (j, G) => `빈 영웅 자리마다 배수 ×1, 세렌의 자리도 셈`, hand: S => { const n = S.A.heroMax(S.G) - S.G.heroes.filter(h => h.id != 'seren').length; return n > 1 && { x: n }; } },
+  krag: { g: 17, n: '크라그', f: '투기장 지배인 크라그', r: 2, d: '전투의 마지막 핸드에서 배수 ×3', hand: S => S.last && { x: 3 } },
+  alaris: { g: 18, n: '알라리스', f: '정찰대장 알라리스', r: 2, d: '이번 전투에서 이미 낸 족보를 또 내면 배수 ×3', hand: S => S.G.usedHands.includes(S.k) && { x: 3 } },
+  bardan: { g: 18, n: '바르단', f: '성기사 바르단', r: 3, d: j => `가장 많이 낸 족보가 아닌 족보를 연달아 낼 때마다 ×0.2 성장 (지금 ×${pc(1 + (j.v || 0))})`, before: (S, j) => { const p = S.G.played, k = S.k; if (HKEYS.every(q => q == k || p[q] < p[k])) { j.v = 0; return 0; } return grow(j, .2); }, hand: (S, j) => j.v && { x: pc(1 + j.v) } },
+  leon: { g: 18, n: '레온하르트', f: '근위기사단장 레온하르트', r: 2, d: '우두머리와 싸울 때 팔면 그 우두머리의 능력을 없앰', sell: G => { if (G.phase == 'play' && G.bi == 2) G.bossOff = 1; } },
+  marcus: { g: 18, n: '마르쿠스', f: '순찰대장 마르쿠스', r: 1, d: '우두머리를 이기면 금화 +10', end: G => G.bi == 2 ? 10 : 0 },
+  mark: { g: 18, n: '마르크', f: '자경대장 마르크', r: 1, d: '처음 득점한 카드가 두 번 더 발동', rep: (S, c) => c == S.scored[0] ? 2 : 0 },
+  hkar: { g: 18, n: '우르가', f: '야영지 전사장 우르가', r: 3, ...has('four', { x: 4 }, '배수 ×4') },
+  karscout: { g: 18, n: '정찰병', f: '카르족 정찰병', r: 3, ...has('three', { x: 3 }, '배수 ×3') },
+  rakan: { g: 18, n: '라칸', f: '백부장 라칸', r: 3, ...has('straight', { x: 3 }, '배수 ×3') },
+  rendal: { g: 18, n: '렌달', f: '순찰대장 렌달', r: 3, ...has('pair', { x: 2 }, '배수 ×2') },
+  rohan: { g: 18, n: '로한', f: '최전선 사령관 로한', r: 1, d: '이번 모험에서 그 족보를 낸 횟수만큼 배수', hand: S => ({ m: S.G.played[S.k] + (S.real ? 0 : 1) }) },
+  torga: { g: 18, n: '토르가', f: '백부장 토르가', r: 2, d: j => `전투가 끝날 때 금화 +${1 + (j.v || 0)}, 우두머리를 잡을 때마다 2씩 늘어남`, end: (G, j) => 1 + (j.v || 0), boss: (G, j) => grow(j, 2) },
+  volkan: { g: 18, n: '볼칸', f: '총사령관 볼칸', r: 3, d: '전투의 첫 버리기로 버린 족보의 레벨 +1', disc: (G, j, n, cs, A) => { if (G.usedDisc == 1) A.levelUp(G, A.evalHand(cs, A.opts(G)).k, 1); } },
+  kain: { g: 18, n: '카인', f: '심연 감시자 카인', r: 2, d: j => `득점한 강화 카드마다 ×0.1 성장, 그 카드의 강화는 사라짐 (지금 ×${pc(1 + (j.v || 0))})`, before: (S, j) => { const e = S.scored.filter(c => c.e && !S.dead(c)); e.forEach(c => c.e = ''); return e.length && grow(j, .1 * e.length); }, hand: (S, j) => j.v && { x: pc(1 + j.v) } },
+  elric_wraith: { g: 18, n: '엘릭', f: '원혼 부관 엘릭', r: 2, d: j => `우두머리가 아닌 전투를 시작할 때 ×0.5 성장, 대신 무작위 영웅 1명이 사라짐 (지금 ×${1 + (j.v || 0)})`, start: (G, j, A) => { if (G.bi == 2) return; grow(j, .5); const o = G.heroes.filter(x => x != j && !x.et && !x.gone); if (o.length) A.pick(G, o).gone = '원혼에게 끌려갔습니다'; }, hand: (S, j) => j.v && { x: 1 + j.v } },
+  trainer: { g: 18, n: '카엘', f: '스승 카엘', r: 2, d: '1/4 확률로 낸 족보의 레벨 +1', pre: (G, k, A) => A.chance(G, 1, 4) && A.levelUp(G, k, 1) },
+  trainer2: { g: 18, n: '엘라', f: '설원 사냥꾼 엘라', r: 1, d: j => `「${HAND[j.k || 'pair'][0]}」를 내면 금화 +4, 족보는 전투마다 바뀜`, start: (G, j, A) => { j.k = A.pick(G, HKEYS.filter(k => !SECRET.includes(k) && k != j.k)); }, hand: (S, j) => S.k == (j.k || 'pair') && { g: 4 } },
+  balak: { g: 19, n: '발락', f: '원로회 좌장 발락', r: 3, d: j => `득점한 ${SUIT[j.s || 0]} 카드마다 배수 ×1.5, 문양은 전투마다 바뀜`, start: (G, j, A) => { j.s = rSuit(G, A); }, card: (S, c, j) => S.is(c, j.s || 0) && { x: 1.5 } },
+  elder: { g: 19, n: '오렌', f: '촌장 오렌', r: 2, d: j => `득점한 ${SUIT[j.s || 0]} ${rn(j.q || 14)}마다 배수 ×2, 카드는 전투마다 바뀜`, start: (G, j, A) => { const c = A.pick(G, G.cards.filter(c => c.e != 'stone')); if (c) { j.s = c.s; j.q = c.r; } }, card: (S, c, j) => S.is(c, j.s || 0) && c.r == (j.q || 14) && { x: 2 } },
+  kara: { g: 19, n: '카라', f: '원로 카라', r: 3, d: '함께 있는 고급 영웅마다 배수 ×1.5', hand: S => { const n = S.G.heroes.filter(h => H[h.id].r == 2).length; return n && { x: pc(1.5 ** n) }; } },
+  ruk: { g: 19, n: '루크', f: '원로 루크', r: 3, d: '상점을 나갈 때 가진 소모품 1장을 복제 (자리 필요)', leave: (G, j, A) => { if (G.cons.length && G.cons.length < A.consMax(G)) G.cons.push({ ...A.pick(G, G.cons) }); } },
+  om: { g: 19, n: '옴', f: '거석 장로 옴', r: 2, d: j => `득점한 2마다 칩 +8 성장 (지금 +${j.v || 0})`, card: (S, c, j) => S.num(c) && c.r == 2 && S.real && grow(j, 8) && { t: '성장!' }, hand: (S, j) => j.v && { c: j.v } },
+  serpan: { g: 19, n: '세르판', f: '온천 장로 세르판', r: 1, d: '전투에서 버리기를 안 썼으면 남은 버리기마다 금화 +2', end: G => G.usedDisc ? 0 : 2 * G.disc },
+  chief2: { g: 19, n: '브란', f: '마을장 브란', r: 1, d: '전투를 시작할 때 일반 영웅을 최대 2명 데려옴 (자리 필요)', start: (G, j, A) => { for (let i = 0; i < 2; i++) if (G.heroes.length < A.heroMax(G)) A.addHero(G, A.randHero(G, [], 0, 1)); } },
+  steward: { g: 19, n: '한', f: '요새 집사 한', r: 3, d: j => `전투 2번을 함께한 뒤 팔면 무작위 영웅 1명을 복제 (${Math.min(2, j.v || 0)}/2)`, turn: (G, j) => { grow(j, 1); }, sell: (G, j, A) => { if ((j.v || 0) >= 2 && G.heroes.length) { const k = { ...A.pick(G, G.heroes) }; if (k.ed == 'nega') k.ed = ''; G.heroes.push(k); } } },
+  dragong: { g: 19, n: '드라곤', f: '용의 수호자 드라곤', r: 3, d: (j, G) => `덱에 강화 카드가 16장 이상이면 배수 ×3 (지금 ${cnt(G, c => c.e)}장)`, hand: S => cnt(S.G, c => c.e) >= 16 && { x: 3 } },
+  guild_ashtown: { g: 20, n: '모르', f: '숙소지기 모르', r: 1, d: '손에 남은 J·Q·K마다 1/2 확률로 금화 +1', held: (S, c) => S.face(c) && S.p(1, 2) && { g: 1 } },
+  guild_cloud: { g: 20, n: '페로', f: '둥지지기 페로', r: 2, d: (j, G) => `전투가 끝날 때 덱의 9마다 금화 +1 (지금 +${cnt(G, c => c.r == 9 && c.e != 'stone')})`, end: G => cnt(G, c => c.r == 9 && c.e != 'stone') },
+  guild_cogs: { g: 20, n: '티킷', f: '사무장 티킷', r: 1, d: j => `상자를 그냥 닫을 때마다 배수 +3 성장 (지금 +${j.v || 0})`, skipPack: (G, j) => grow(j, 3), hand: (S, j) => j.v && { m: j.v } },
+  guild_h_kar: { g: 20, n: '그락', f: '막사장 그락', r: 2, d: '득점한 심연 카드마다 배수 +7', card: (S, c) => S.is(c, 3) && { m: 7 } },
+  guild_h_mornak: { g: 20, n: '둠', f: '터지기 둠', r: 2, d: '득점한 잎 카드마다 칩 +50', card: (S, c) => S.is(c, 1) && { c: 50 } },
+  guild_h_nib: { g: 20, n: '짤랑', f: '중개인 짤랑', r: 1, d: j => `${rn(j.q || 14)} 카드를 버릴 때마다 금화 +5, 숫자는 전투마다 바뀜`, start: (G, j, A) => { const c = A.pick(G, G.cards.filter(c => c.e != 'stone')); if (c) j.q = c.r; }, disc: (G, j, n, cs) => { G.gold += 5 * cs.filter(c => c.r == (j.q || 14) && c.e != 'stone').length; } },
+  guild_h_pelu: { g: 20, n: '뮤뮤', f: '쉼터지기 뮤뮤', r: 1, d: 'J·Q·K를 한 번에 3장 이상 버리면 금화 +5', disc: (G, j, n, cs, A) => { if ((A.any(G, 'allface') ? cs : facesOf(cs)).length >= 3) G.gold += 5; } },
+  guild_h_skylla: { g: 20, n: '시사', f: '숙영장 시사', r: 2, d: '전투마다 핸드 +3회, 대신 버리기를 쓸 수 없음', pass: { hands: 3 }, nodisc: 1 },
+  guild_lake: { g: 20, n: '회관 마리나', f: '회관지기 마리나', r: 2, d: '심연 카드와 다른 문양 카드가 함께 득점하면 배수 ×2', hand: S => { const l = S.scored.filter(c => !S.dead(c) && c.e != 'stone'); return l.some((a, i) => S.is(a, 3) && l.some((b, k) => k != i && (S.is(b, 0) || S.is(b, 1) || S.is(b, 2)))) && { x: 2 }; } },
+  guild_lumian: { g: 20, n: '브람', f: '길드장 브람', r: 3, d: '칩 +250, 손패 -2장', hand: () => ({ c: 250 }), pass: { size: -2 } },
+  guild_port: { g: 20, n: '바다리', f: '회관지기 바다리', r: 2, d: '손패 +2장, 전투마다 핸드 -1회', pass: { size: 2, hands: -1 } },
+  guild_silver: { g: 20, n: '엘린', f: '숙소지기 엘린', r: 2, d: '전투마다 버리기 +3회, 손패 -1장', pass: { disc: 3, size: -1 } },
+  guild_steel: { g: 20, n: '그론', f: '단장 그론', r: 1, ...has('pair', { c: 50 }, '칩 +50') },
+  bella_investigator: { g: 21, n: '조사관 벨라', f: '수석 조사관 벨라', r: 1, d: '상자를 열 때 1/2 확률로 주문을 얻음 (자리 필요)', pack: (G, j, A) => A.chance(G, 1, 2) && A.giveSpell(G) },
+  finn: { g: 21, n: '핀', f: '고고학자 핀', r: 2, d: '전투를 시작할 때 인장이 찍힌 무작위 카드를 손에 넣음', first: (G, j, A) => A.addCard(G, { ...A.randPlain(G), seal: A.pick(G, Object.keys(SEAL)) }, 1) },
+  lunaria: { g: 21, n: '루나리아', f: '천문대장 루나리아', r: 2, d: '상점의 문장과 문장 상자가 공짜', freeEmb: 1 },
+  star: { g: 21, n: '자라', f: '별점술사 자라', r: 2, d: '전투의 첫 핸드가 6 한 장이면 그 카드를 없애고 비술을 얻음', after: (S, j, A) => { if (S.nth == 1 && S.cards.length == 1 && S.cards[0].r == 6 && S.cards[0].e != 'stone') { S.kill.push(S.cards[0]); return A.giveOcc(S.G) ? '비술을 얻었습니다' : ''; } } },
+  sage: { g: 21, n: '모래 현자', f: '모래 현자', r: 2, d: j => `행운 카드가 터질 때마다 ×0.25 성장 (지금 ×${1 + (j.v || 0)})`, lucky: (G, j) => grow(j, .25), hand: (S, j) => j.v && { x: 1 + j.v } },
+  dorian: { g: 21, n: '도리안', f: '바람길잡이 도리안', r: 2, d: (j, G) => `전투가 끝날 때 써 본 문장 종류마다 금화 +1 (지금 +${G ? G.embKinds.length : 0})`, end: G => G.embKinds.length },
+  past_aurelius: { g: 22, n: '아우렐리우스', f: '초대 왕 아우렐리우스', r: 4, d: '모든 우두머리의 능력을 없앰', chicot: 1 },
+  past_ethan: { g: 22, n: '에단', f: '초대 등대지기 에단', r: 3, d: (j, G) => `모든 족보의 레벨이 1 오를 때마다 배수 +4 (지금 +${G ? 4 * HKEYS.reduce((a, k) => a + G.lv[k] - 1, 0) : 0})`, hand: S => { const n = HKEYS.reduce((a, k) => a + S.G.lv[k] - 1, 0); return n > 0 && { m: 4 * n }; } },
+  past_kargan: { g: 22, n: '카르간', f: '초대 대족장 카르간', r: 3, d: '득점한 Q와 K마다 배수 ×1.5', card: (S, c) => S.num(c) && (c.r == 12 || c.r == 13) && { x: 1.5 } },
+});
 const fixJosa = s => s.replace('트리플가', '트리플이');
 for (const k in H) if (typeof H[k].d == 'string') H[k].d = fixJosa(H[k].d);
-Object.keys(H).forEach((k, i) => { H[k].race = i < 36 ? Math.floor(i / 3) : -1; });
+Object.keys(H).forEach((k, i) => { H[k].race = H[k].g || (i < 36 ? Math.floor(i / 3) : -1); });
 const COST = [0, 4, 6, 8, 20], RARE = ['', '일반', '고급', '희귀', '전설'];
 
 const conv = s => ({ need: [1, 3], d: `고른 카드 최대 3장을 ${SUIT[s]} 문양으로 바꿈`, fn: (G, t) => t.forEach(c => c.s = s) });
@@ -85,18 +202,28 @@ const SP = {
   steal: { cls: 'rogue', n: '소매치기', d: '영웅들의 판매 값만큼 금화를 얻음 (최대 30)', fn: (G, t, A) => { G.gold += Math.min(30, G.heroes.reduce((a, j) => a + A.sellPrice(j), 0)); } },
   pact: { cls: 'warlock', n: '어둠의 계약', ...conv(3) },
   curse: { cls: 'warlock', n: '수정 저주', ...enh('glass', 1) },
+  boulder: { cls: 'hunter', n: '바위 덫', ...enh('stone', 1) },
+  luck: { cls: 'priest', n: '행운의 깃털', ...enh('lucky', 2) },
+  echo: { cls: 'mage', n: '메아리', d: (it, G) => `마지막으로 쓴 주문이나 문장을 한 장 더 얻음${G && G.lastC ? ` (${G.lastC.t == 'emb' ? EMB[HAND[G.lastC.id][5]] : SP[G.lastC.id].n})` : ''}`, chk: G => !G.lastC && '아직 쓴 주문이나 문장이 없습니다', fn: G => { G.cons.push({ ...G.lastC }); } },
+  wheel: { cls: 'shaman', n: '별의 가호', d: '1/4 확률로 무작위 영웅에게 은빛 · 별빛 · 무지갯빛을 입힘', chk: G => !G.heroes.some(j => !j.ed) && '빛을 입힐 영웅이 없습니다', fn: (G, t, A) => { if (!A.chance(G, 1, 4)) return '아무 일도 일어나지 않았습니다'; const j = A.pick(G, G.heroes.filter(j => !j.ed)); j.ed = A.pick(G, ['foil', 'foil', 'foil', 'holo', 'holo', 'poly']); return `${H[j.id].n}에게 ${ED[j.ed][0]}이 깃들었습니다`; } },
+  recruit: { cls: 'paladin', n: '용병 모집', d: '무작위 영웅 1명을 데려옴 (자리 필요)', chk: (G, A) => G.heroes.length >= A.heroMax(G) && '영웅 자리가 가득 찼습니다', fn: (G, t, A) => { A.addHero(G, A.randHero(G)); } },
+  scroll: { cls: 'warlock', n: '고대 두루마리', d: '무작위 주문을 최대 2장 얻음', fn: (G, t, A) => { for (let i = 0; i < 2; i++) A.giveSpell(G); } },
 };
-const RELIC = { hourglass: ['시간의 모래시계', '전투마다 핸드 +1회'], banner: ['전장의 깃발', '전투마다 버리기 +1회'], crown: ['군주의 왕관', '영웅 자리 +1'], orb: ['예지의 수정구', '손패 +1장'],
-  book: ['주문 책', '소모품 자리 +1'], key: ['황금 열쇠', '새로고침 값 -2'], bag: ['니브의 돈주머니', '이자 한도 5 → 10'], horn: ['풍요의 뿔', '상점 카드 +1장'] };
-const PACK = { hero: ['영웅 상자', '영웅 3명 가운데 1명', 6], emblem: ['문장 상자', '문장 3장 가운데 1장', 4], spell: ['주문 상자', '주문 3장 가운데 1장', 4], card: ['카드 상자', '강화 카드 3장 가운데 1장', 4] };
-const FOE = [['foe_goblin', '고블린 광부'], ['foe_wolf', '회색 늑대'], ['foe_skel', '해골 병사'], ['foe_bat', '동굴 박쥐'], ['foe_witch', '늪지 마녀'], ['foe_knight', '떠도는 기사'], ['foe_treant', '성난 나무 정령'], ['foe_lizardman', '붉은 비늘 전사'],
-  ['foe_wraith', '잿빛 원혼'], ['foe_mummy', '미라 수호병'], ['foe_centaur', '켄타우로스 창병'], ['foe_brute', '오우거 투사'], ['foe_wyvern', '협곡 와이번'], ['foe_dragoon', '흑철 용기사'], ['foe_gemgolem', '수정 골렘'], ['foe_golem', '용암 골렘']];
+const RELIC = { hourglass: ['시간의 모래시계', '전투마다 핸드 +1회', '전투마다 핸드 +1회 더'], banner: ['전장의 깃발', '전투마다 버리기 +1회', '전투마다 버리기 +1회 더'], crown: ['군주의 왕관', '영웅 자리 +1', '영웅 자리 +1 더'], orb: ['예지의 수정구', '손패 +1장', '손패 +1장 더'],
+  book: ['주문 책', '소모품 자리 +1', '주문 상자에 비술이 섞여 나옴'], key: ['황금 열쇠', '새로고침 값 -2', '새로고침 값 -2 더'], bag: ['니브의 돈주머니', '이자 한도 5 → 10', '이자 한도 10 → 20'], horn: ['풍요의 뿔', '상점 카드 +1장', '상점 카드 +1장 더'],
+  coupon: ['상단의 반지', '상점의 모든 값 25% 할인', '상점의 모든 값 50% 할인'], mirror: ['빛의 거울', '빛 입은 영웅이 2배 자주 나옴', '빛 입은 영웅이 4배 자주 나옴'], lens: ['별 망원경', '문장 상자에 가장 많이 낸 족보의 문장이 꼭 나옴', '가지고 있는 문장마다 그 족보의 배수 ×1.5'], quill: ['주문 깃펜', '상점에 주문이 2배 자주 나옴', '상점에 주문이 4배 자주 나옴'],
+  compass: ['문장 나침반', '상점에 문장이 2배 자주 나옴', '상점에 문장이 4배 자주 나옴'], cards: ['떠돌이 카드첩', '상점에서 놀이 카드를 살 수 있음', '상점의 놀이 카드에 강화 · 빛 · 인장이 붙음'], tablet: ['고대 석판', '한 장 전으로 돌아감, 대신 핸드 -1회', '한 장 전으로 돌아감, 대신 버리기 -1회'], dice: ['운명의 주사위', '장마다 한 번 금화 10으로 우두머리를 바꿈', '금화 10으로 우두머리를 몇 번이든 바꿈'] };
+for (const k of Object.keys(RELIC)) { RELIC[k + '2'] = [RELIC[k][0] + ' II', RELIC[k][2]]; }
+const PACK = { hero: ['영웅 상자', '영웅 3명 가운데 1명', 6], emblem: ['문장 상자', '문장 3장 가운데 1장', 4], spell: ['주문 상자', '주문 3장 가운데 1장', 4], card: ['카드 상자', '놀이 카드 3장 가운데 1장', 4], occult: ['비술 상자', '비술 2장 가운데 1장', 4] };
+for (const k of Object.keys(PACK)) { const [n, , c] = PACK[k], b = k == 'occult' ? 2 : 3, w = { hero: '영웅', emblem: '문장', spell: '주문', card: '놀이 카드', occult: '비술' }[k]; PACK[k] = [n, `${w} ${b}장 가운데 1장`, c, b, 1, k]; PACK[k + '+'] = ['큰 ' + n, `${w} ${b + 2}장 가운데 1장`, c + 2, b + 2, 1, k]; PACK[k + '*'] = ['거대한 ' + n, `${w} ${b + 2}장 가운데 2장`, c + 4, b + 2, 2, k]; }
+const FOE = [['foe_goblin', '고블린 광부'], ['foe_wolf', '잿빛 늑대'], ['foe_skel', '해골 전사'], ['foe_bat', '협곡 바위 박쥐'], ['foe_witch', '늪 마녀'], ['foe_knight', '떠도는 기사'], ['foe_treant', '성난 나무 정령'], ['foe_lizardman', '붉은 비늘 전사'],
+  ['foe_wraith', '늪의 망령'], ['foe_mummy', '미라 수호병'], ['foe_centaur', '켄타우로스'], ['foe_brute', '오우거 투사'], ['foe_wyvern', '협곡 와이번'], ['foe_dragoon', '흑철 용기사'], ['foe_gemgolem', '수정 골렘'], ['foe_golem', '협곡 바위 골렘']];
 // 보스: 이름, 설명, 효과 / a = 나오기 시작하는 장
 const BOSS = [
   { id: 'boss_oldtree', n: '노목 수호령', d: '잎 카드가 힘을 잃음', a: 1, suit: 1 },
-  { id: 'boss_lavagolem', n: '용암 심장 거인', d: '불꽃 카드가 힘을 잃음', a: 1, suit: 2 },
+  { id: 'boss_lavagolem', n: '용암 골렘', d: '불꽃 카드가 힘을 잃음', a: 1, suit: 2 },
   { id: 'boss_siren', n: '심해 마녀 세이렌', d: '심연 카드가 힘을 잃음', a: 1, suit: 3 },
-  { id: 'boss_clockgiant', n: '시계태엽 거인', d: '태양 카드가 힘을 잃음', a: 1, suit: 0 },
+  { id: 'boss_clockgiant', n: '태엽 기계 거인', d: '태양 카드가 힘을 잃음', a: 1, suit: 0 },
   { id: 'boss_spiderqueen', n: '수정 거미 여왕', d: '손패 -1장', a: 1, size: -1 },
   { id: 'boss_hydra', n: '독 히드라', d: '낸 카드 1장마다 금화 -1', a: 1, toll: 1 },
   { id: 'boss_scarecrow', n: '허수아비 군주', d: 'J·Q·K가 힘을 잃음', a: 2, face: 1 },
@@ -108,10 +235,79 @@ const BOSS = [
   { id: 'boss_stardragon', n: '공허의 별빛룡', d: '족보의 기본 칩과 배수가 절반', a: 3, half: 1 },
   { id: 'villain_morgan', n: '잿빛 왕 모르간', d: '이번 전투에서 낸 족보를 또 내면 피해 0', a: 4, once: 1 },
   { id: 'villain_acheron_post', n: '탑의 주인 아케론', d: '처음 낸 족보만 피해를 줌', a: 4, same: 1 },
-  { id: 'villain_malakar', n: '총괄 조율사 말라카르', d: '핸드마다 영웅 1명이 멈춤, 체력이 많음', a: 99, stun: 1, mul: 1.25 },
+  { id: 'boss_veil', n: '거울 환영술사 베일', d: '뽑는 카드 7장 중 1장꼴로 뒤집혀 나옴', a: 2, wheel: 1 },
+  { id: 'boss_shade', n: '안개 절벽의 환영 감시자 셰이드', d: '첫 손패가 뒤집혀 나옴', a: 2, house: 1 },
+  { id: 'boss_miraj', n: '백은 가면의 환영 분신 미라주', d: 'J·Q·K가 뒤집혀 나옴', a: 2, mark: 1 },
+  { id: 'boss_morvel', n: '유령 제독 모르벨', d: '핸드를 낸 뒤 뽑는 카드가 뒤집혀 나옴', a: 2, fish: 1 },
+  { id: 'boss_bargon', n: '잿빛 묘역의 사슬 간수 바르곤', d: '이번 장에서 이미 낸 카드가 힘을 잃음', a: 1, pillar: 1 },
+  { id: 'boss_malbeth', n: '타락한 망령 집정관 말베스', d: '낸 족보의 레벨이 1 내려감', a: 2, arm: 1 },
+  { id: 'boss_ignis', n: '화산룡 이그니스', d: '내거나 버린 뒤 카드를 늘 3장만 뽑음', a: 5, serpent: 1 },
+  { id: 'boss_malkov', n: '붉은 두건 단장 말코프', d: '가장 많이 낸 족보를 내면 금화가 0이 됨', a: 5, ox: 1 },
+  { id: 'boss_astral', n: '별을 삼키는 자 아스트랄', d: '영웅 카드가 모두 뒤집히고 자리가 섞임', a: 99, acorn: 1 },
+  { id: 'boss_avatar', n: '심연의 화신', d: '영웅 1명을 팔 때까지 모든 카드가 힘을 잃음', a: 99, leaf: 1 },
+  { id: 'boss_balrok', n: '화산 심연의 폭군 발록', d: '체력이 아주 많음', a: 99, mul: 2 },
+  { id: 'boss_azmar', n: '봉인 수호자 아즈마르', d: '카드 1장이 늘 강제로 골라져 있음', a: 99, bell: 1 },
+  { id: 'villain_malakar', n: '총괄 조율사 말라카르', d: '핸드마다 영웅 1명이 멈춤, 체력이 많음', a: 99, stun: 1, mul: 1.1 },
 ];
-const DECK = { pact: ['맹약의 덱', '전투마다 버리기 +1회', 'sel_alliance'], horde: ['연맹의 덱', '전투마다 핸드 +1회', 'sel_horde'], isle: ['등대섬 덱', '금화 +10으로 시작', 'bella_auctioneer'] };
+// ---- 비술 18장 (발라트로의 유령 카드 자리) ----
+const sealTo = k => ({ need: [1, 1], d: `고른 카드 1장에 ${SEAL[k][0]}을 찍음 (${SEAL[k][1]})`, fn: (G, t) => { t[0].seal = k; } });
+const OC = {
+  rebirth: { a: 'boss_morana', n: '되살린 군주', d: '손패의 무작위 카드 1장을 없애고 강화된 J·Q·K 3장을 덱과 손에 넣음', hand: 1, fn: (G, t, A) => { A.killRand(G, 1); for (let i = 0; i < 3; i++) A.addCard(G, { ...A.randPlain(G), r: 11 + Math.floor(A.rnd(G) * 3), e: A.randEnh(G) }, 1); } },
+  grim: { a: 'boss_malbeth', n: '집정관의 책', d: '손패의 무작위 카드 1장을 없애고 강화된 A 2장을 덱과 손에 넣음', hand: 1, fn: (G, t, A) => { A.killRand(G, 1); for (let i = 0; i < 2; i++) A.addCard(G, { ...A.randPlain(G), r: 14, e: A.randEnh(G) }, 1); } },
+  chant: { a: 'boss_voidpriest', n: '공허의 기도', d: '손패의 무작위 카드 1장을 없애고 강화된 숫자 카드 4장을 덱과 손에 넣음', hand: 1, fn: (G, t, A) => { A.killRand(G, 1); for (let i = 0; i < 4; i++) A.addCard(G, { ...A.randPlain(G), r: 2 + Math.floor(A.rnd(G) * 9), e: A.randEnh(G) }, 1); } },
+  gild: { a: 'boss_constellation', n: '별자리 봉인', ...sealTo('gold') },
+  blood: { a: 'boss_ignissol', n: '핏빛 봉인', ...sealTo('red') },
+  tideS: { a: 'boss_neriel', n: '심해 봉인', ...sealTo('blue') },
+  voidS: { a: 'boss_astrologer', n: '점성 봉인', ...sealTo('purple') },
+  shine: { a: 'boss_veil', n: '거울의 빛', need: [1, 1], d: '고른 카드 1장에 은빛 · 별빛 · 무지갯빛 가운데 하나를 입힘', fn: (G, t, A) => { t[0].ed = A.pick(G, ['foil', 'foil', 'holo', 'holo', 'poly']); } },
+  wraith: { a: 'boss_shade', n: '환영의 부름', d: '무작위 희귀 영웅을 데려오고 금화가 0이 됨 (자리 필요)', room: 1, fn: (G, t, A) => { A.addHero(G, A.randHero(G, [], 0, 3)); G.gold = Math.min(0, G.gold); } },
+  sigil: { a: 'boss_butler', n: '집사의 정리', d: '손패를 모두 무작위 한 문양으로 바꿈', hand: 1, fn: (G, t, A) => { const s = Math.floor(A.rnd(G) * 4); G.hand.forEach(c => c.s = s); } },
+  ouija: { a: 'boss_morgant', n: '석관의 속삭임', d: '손패를 모두 무작위 한 숫자로 바꾸고 손패 -1장 (계속)', hand: 1, fn: (G, t, A) => { const r = 2 + Math.floor(A.rnd(G) * 13); G.hand.forEach(c => c.r = r); G.mod.size = (G.mod.size || 0) - 1; } },
+  ecto: { a: 'boss_avatar', n: '심연의 그릇', d: '무작위 영웅에게 공허빛(영웅 자리 +1)을 입히고 손패 -1장 (계속)', ed0: 1, fn: (G, t, A) => { A.pick(G, G.heroes.filter(j => !j.ed)).ed = 'nega'; G.mod.size = (G.mod.size || 0) - 1; } },
+  burn: { a: 'boss_malachion', n: '그림자 제물', d: '손패의 무작위 카드 5장을 없애고 금화 +20', hand: 1, fn: (G, t, A) => { A.killRand(G, 5); G.gold += 20; } },
+  ankh: { a: 'boss_miraj', n: '환영 분신', d: '무작위 영웅 1명을 복제하고 나머지 영웅은 모두 사라짐', any: 1, fn: (G, t, A) => { const j = A.pick(G, G.heroes), k = { ...j }; if (k.ed == 'nega') k.ed = ''; G.heroes = G.heroes.filter(x => x == j || x.et); if (G.heroes.length < A.heroMax(G)) G.heroes.push(k); } },
+  hex: { a: 'boss_bargon', n: '사슬의 저주', d: '무작위 영웅에게 무지갯빛(배수 ×1.5)을 입히고 나머지 영웅은 모두 사라짐', ed0: 1, fn: (G, t, A) => { const j = A.pick(G, G.heroes.filter(j => !j.ed)); j.ed = 'poly'; G.heroes = G.heroes.filter(x => x == j || x.et); } },
+  crypt: { a: 'boss_nocturn', n: '밤의 거울', need: [1, 1], d: '고른 카드 1장을 2장 더 복제해 덱과 손에 넣음', fn: (G, t, A) => { for (let i = 0; i < 2; i++) A.addCard(G, A.copyCard(t[0]), 1); } },
+  soul: { a: 'villain_acheron_pre', n: '태초의 기록', rare: 1, d: '전설 영웅 1명을 데려옴 (자리 필요)', room: 1, fn: (G, t, A) => { A.addHero(G, A.randHero(G, [], 0, 4)); } },
+  hole: { a: 'boss_astral', n: '별을 삼킨 자', rare: 1, d: '모든 족보의 레벨 +1', fn: (G, t, A) => { HKEYS.forEach(k => A.levelUp(G, k, 1, 1)); } },
+};
+// ---- 징표 24종: 전투를 건너뛰면 얻음 (c = 메달 색, s = 글자) ----
+const TAG = { fine: ['고급 징표', '다음 상점에 공짜 고급 영웅', 3, '고'], rare: ['희귀 징표', '다음 상점에 공짜 희귀 영웅', 0, '희'], nega: ['공허 징표', '다음 상점의 첫 영웅이 공짜이고 공허빛', 6, '공'], foil: ['은빛 징표', '다음 상점의 첫 영웅이 공짜이고 은빛', 7, '은'], holo: ['별빛 징표', '다음 상점의 첫 영웅이 공짜이고 별빛', 5, '별'], poly: ['무지개 징표', '다음 상점의 첫 영웅이 공짜이고 무지갯빛', 4, '빛'],
+  invest: ['투자 징표', '우두머리를 이기면 금화 +25', 2, '투'], relic: ['유물 징표', '다음 상점에 유물이 하나 더 나옴', 1, '유'], boss: ['우두머리 징표', '이번 장의 우두머리를 바꿈', 0, '적'], pcard: ['카드 징표', '거대한 카드 상자를 바로 엶', 1, '카'], pspell: ['주문 징표', '거대한 주문 상자를 바로 엶', 6, '주'], pemb: ['문장 징표', '거대한 문장 상자를 바로 엶', 5, '문'], phero: ['영웅 징표', '거대한 영웅 상자를 바로 엶', 0, '영'], pocc: ['비술 징표', '비술 상자를 바로 엶', 7, '비'],
+  handy: ['손재주 징표', '이번 모험에서 낸 핸드마다 금화 +1', 2, '손'], thrift: ['알뜰 징표', '이번 모험에서 안 쓴 버리기마다 금화 +1', 3, '알'], coupon: ['잔치 징표', '다음 상점의 카드와 상자가 모두 공짜', 1, '잔'], double: ['두 배 징표', '다음에 얻는 징표가 하나 더 생김', 4, '×2'], juggle: ['곡예 징표', '다음 전투에서 손패 +3장', 3, '곡'], dice: ['주사위 징표', '다음 상점의 새로고침이 0부터 시작', 0, '주'], duo: ['동료 징표', '일반 영웅을 최대 2명 바로 데려옴', 1, '둘'], speed: ['지름길 징표', '이번 모험에서 건너뛴 전투마다 금화 +5', 4, '길'], orbit: ['궤도 징표', '무작위 족보의 레벨 +3', 5, '궤'], econ: ['부자 징표', '금화를 두 배로 (최대 +40)', 2, '부'] };
+const STAKE = [['여행자의 길', '기본 난이도'], ['붉은 길', '첫 번째 적은 보상을 주지 않음'], ['초록 길', '장이 오를수록 적의 체력이 더 빨리 늘어남'], ['검은 길', '상점에 「맹세」 영웅이 나옴 (팔 수 없음)'], ['푸른 길', '전투마다 버리기 -1회'], ['보랏빛 길', '적의 체력이 더욱 빨리 늘어남'], ['주홍 길', '상점에 「덧없음」 영웅이 나옴 (전투 5번 뒤 힘을 잃음)'], ['황금 길', '상점에 「품삯」 영웅이 나옴 (전투마다 금화 -3)']];
+// ---- 덱 15벌: 이름, 설명, 그림, 여는 조건(글, 함수) ----
+const DECK = { pact: ['맹약의 덱', '전투마다 버리기 +1회', 'sel_alliance'], horde: ['연맹의 덱', '전투마다 핸드 +1회', 'sel_horde'], isle: ['등대섬 덱', '금화 +10으로 시작', 'bella_auctioneer'],
+  gold: ['사금 항구 덱', '이자 없음. 전투가 끝날 때 남은 핸드마다 금화 2, 남은 버리기마다 1', 'goldbig', '제3장에 도달', p => p.ante >= 3], mask: ['가면의 덱', '영웅 자리 +1, 전투마다 핸드 -1회', 'morak', '제4장에 도달', p => p.ante >= 4], spell: ['마도사의 덱', '유물 「주문 책」과 「메아리」 2장으로 시작', 'cls_mage', '주문 20장 쓰기', p => p.sp >= 20], star: ['천문대 덱', '유물 「별 망원경」으로 시작, 소모품 자리 -1', 'lunaria', '문장 20장 쓰기', p => p.em >= 20],
+  ghost: ['망령의 덱', '상점에 비술이 나옴. 「사슬의 저주」 1장으로 시작', 'morgana', '비술 5장 쓰기', p => p.oc >= 5], plain: ['자경단 덱', 'J·Q·K 없이 시작', 'mark', '제5장에 도달', p => p.ante >= 5], twin: ['두 얼굴 덱', '잎 26장과 불꽃 26장으로 시작', 'echo', '플러시 30번 내기', p => (p.hd.flush || 0) >= 30], fate: ['별점의 덱', '유물 「주문 깃펜」 「문장 나침반」 「풍요의 뿔」로 시작', 'star', '1번 승리', p => p.wins >= 1],
+  prism: ['수정 세공 덱', '손패 +2장, 영웅 자리 -1', 'amethyst', '한 핸드로 피해 10만', p => p.best >= 1e5], mirror: ['거울의 덱', '우두머리를 이길 때마다 「두 배」 징표를 얻음', 'boss_veil', '2번 승리', p => p.wins >= 2], storm: ['폭풍의 덱', '칩과 배수를 더해 똑같이 나눔. 적의 체력 2배', 'voltz', '3번 승리', p => p.wins >= 3], chaos: ['발명가의 덱', '모든 카드의 숫자와 문양이 무작위', 'pinkle', '무한 모드 제10장에 도달', p => p.ante >= 10] };
+// ---- 도전 20가지 ----  h: 시작 영웅 (모두 맹세, loose 만 팔 수 있음), m: 규칙
+const CHAL = [
+  ['올라프의 낚시 대회', '적을 이겨도 보상과 이자가 없음. 올라프 5명으로 시작', { h: ['fisher', 'fisher', 'fisher', 'fisher', 'fisher'], loose: 1, noRew: 1, noInt: 1 }],
+  ['지름길 순례', '다리지기 · 카이 · 브루그와 함께. J·Q·K 없는 덱', { h: ['ferry', 'ferry1', 'canyonst'], deck: 'noface' }],
+  ['부자의 규칙', '칩이 가진 금화보다 커질 수 없음. 금화 100으로 시작', { gold: 100, chipGold: 1 }],
+  ['해적선에 오르다', '레이첼이 전투마다 옆 영웅을 쫓아냄', { h: ['rachel'] }],
+  ['안개 낀 카드', '뽑는 카드 4장 중 1장이 뒤집혀 나옴', { fog: 1 }],
+  ['원혼의 행진', '엘릭과 함께. 전투마다 영웅이 한 명씩 사라짐', { h: ['elric_wraith'] }],
+  ['사치세', '손패 10장으로 시작, 가진 금화 5개마다 손패 -1장', { size: 2, tax: 1 }],
+  ['굳은 맹세', '모든 영웅이 「맹세」 영웅. 한번 데려오면 팔 수 없음', { allEt: 1 }],
+  ['돌이 된 왕궁', 'J·Q·K가 모두 바위 카드. 도로와 함께 시작', { h: ['smith'], deck: 'stoneface' }],
+  ['두 배냐 전부냐', '모든 카드에 붉은 인장. 적의 체력 2배', { deck: 'redseal', tgt: 2 }],
+  ['말 없는 별', '상점과 상자에 문장이 나오지 않음', { ban: ['emb'] }],
+  ['치솟는 물가', '무언가 살 때마다 모든 값이 1씩 오름', { infl: 1, h: ['goldbig'] }],
+  ['주문 끊긴 대륙', '상점과 상자에 주문이 나오지 않음. 세르페나와 함께', { h: ['hskylla'], ban: ['spell'] }],
+  ['깨지기 쉬운 것', '모든 카드가 수정 카드. 엘렌 2명과 함께', { h: ['elen', 'elen'], deck: 'glass' }],
+  ['성기사의 길', '바르단과 함께. 핸드 -1회', { h: ['bardan'], hands: -1 }],
+  ['짧은 도화선', '핸드 2회, 버리기 2회로 싸움. 영웅 자리 +1', { hands: -2, disc: -1, heroMax: 1 }],
+  ['다섯 장 승부', '손패 5장, 버리기 6회, 영웅 자리 +2', { size: -3, disc: 3, heroMax: 2 }],
+  ['황금 바늘', '핸드 1회, 버리기 6회. 버릴 때마다 금화 -1', { hands: -3, disc: 3, discCost: 1, gold: 10 }],
+  ['잔혹한 겨울', '적의 체력 1.5배, 이자 없음, 첫 두 적은 보상 없음', { tgt: 1.5, noInt: 1, noRew: 1 }],
+  ['홀로 걷는 길', '영웅을 얻을 수 없음. 적의 체력 30%', { ban: ['hero'], heroMax: -5, tgt: .3 }],
+];
+// ---- 업적 ----
+const ACH = { first: ['첫걸음', '첫 전투에서 승리'], boss1: ['우두머리 사냥꾼', '우두머리 처치'], ante4: ['반환점', '제4장 도달'], win: ['대륙의 수호자', '제8장 우두머리 처치'], stake2: ['붉은 길의 끝', '붉은 길 이상에서 승리'], stake4: ['검은 길의 끝', '검은 길 이상에서 승리'], stake8: ['황금 길의 끝', '황금 길에서 승리'], d10k: ['만 피해', '한 핸드로 피해 1만'], d1m: ['백만 피해', '한 핸드로 피해 100만'], d100m: ['일억 피해', '한 핸드로 피해 1억'], ante12: ['끝없는 모험', '무한 모드 제12장 도달'],
+  sf: ['완벽한 정렬', '스트레이트 플러시 내기'], secret: ['숨은 족보', '숨은 족보(파이브 카드 이상) 내기'], legend: ['전설을 만나다', '전설 영웅 데려오기'], rich: ['돈 냄새', '금화 100개 모으기'], five: ['단짝들', '인연 3명 만들기'], lv10: ['한 우물', '족보 하나를 10레벨로'], thin: ['가벼운 덱', '덱을 40장 이하로'], fat: ['무거운 덱', '덱을 70장 이상으로'], glass2: ['와장창', '한 핸드에서 수정 카드 2장 깨기'], one: ['단칼', '체력이 가득한 우두머리를 한 핸드에 처치'], chal1: ['도전자', '도전 1개 성공'], chal20: ['규칙 파괴자', '도전 20개 모두 성공'], book: ['도감 수집가', '도감 90% 채우기'] };
 const SELL = [['merchant_goldie', '골디'], ['merchant_nix', '닉스'], ['merchant_pips', '핍스'], ['nyaong', '냐옹카']];
 const LINE = ['천천히 골라 봐, 다음 적은 더 세거든.', '금화 5개마다 이자가 붙는 건 알고 있지?', '같은 종족 영웅을 모으면 인연이 생겨.', '영웅은 왼쪽부터 차례로 힘을 써.', '문장은 족보를 영원히 강하게 해 주지.', '상자는 열어 봐야 아는 거야.'];
-R.BD = { SUIT, RN, LEAD, RACE, HAND, HKEYS, SECRET, EMB, ENH, ED, H, COST, RARE, SP, RELIC, PACK, FOE, BOSS, DECK, SELL, LINE };
+R.BD = { SUIT, RN, LEAD, RACE, HAND, HKEYS, SECRET, EMB, ENH, ED, SEAL, STK, OC, TAG, STAKE, CHAL, ACH, H, COST, RARE, SP, RELIC, PACK, FOE, BOSS, DECK, SELL, LINE };
 })(typeof window != 'undefined' ? window : globalThis);
