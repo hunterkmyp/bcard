@@ -34,7 +34,7 @@ function load(G) {        // 저장된 판 되살리기: 옛 판 채우기 + 손
 const relic = (G, k) => G.relics.includes(k), rel2 = (G, k) => (relic(G, k) ? 1 : 0) + (relic(G, k + '2') ? 1 : 0);
 const alive = j => !j.gone && j.pe !== 0, any = (G, f) => G.heroes.some(j => alive(j) && D.H[j.id][f]), countF = (G, f) => G.heroes.filter(j => alive(j) && D.H[j.id][f]).length;
 const pass = (G, k) => G.heroes.reduce((a, j) => { const h = D.H[j.id]; return !alive(j) ? a : a + ((h.pass || (h.pf ? h.pf(j) : {}))[k] || 0); }, 0);
-const heroMax = G => Math.max(0, 5 + rel2(G, 'crown') + (G.deck == 'mask' ? 1 : G.deck == 'prism' ? -1 : 0) + (G.mod.heroMax || 0) + G.heroes.filter(j => j.ed == 'nega').length);
+const heroMax = G => (G.mod.ban || []).includes('hero') ? 0 : Math.max(0, 5 + rel2(G, 'crown') + (G.deck == 'mask' ? 1 : G.deck == 'prism' ? -1 : 0) + (G.mod.heroMax || 0) + G.heroes.filter(j => j.ed == 'nega').length);
 const consMax = G => 2 + (relic(G, 'book') ? 1 : 0) - (G.deck == 'star' ? 1 : 0);
 const handSize = G => Math.max(1, 8 + pass(G, 'size') + rel2(G, 'orb') + (G.deck == 'prism' ? 2 : 0) + (G.mod.size || 0) - (G.mod.tax ? Math.max(0, Math.floor(G.gold / 5)) : 0) + (G.phase == 'play' ? (bf(G).size || 0) + (G.jug || 0) : 0));
 const maxHands = G => Math.max(1, 4 + pass(G, 'hands') + rel2(G, 'hourglass') + (G.deck == 'horde' ? 1 : G.deck == 'mask' ? -1 : 0) + (G.mod.hands || 0));
@@ -231,7 +231,7 @@ function cost(G, it) {
 }
 function reprice(G) { if (G.shop) G.shop.cards.concat(G.shop.packs).forEach(it => { if (it) it.cost = cost(G, it); }); }
 const relicCost = G => cost(G, { t: 'relic', base: 10 });
-function relicPool(G) { return Object.keys(D.RELIC).filter(k => !relic(G, k) && !G.rel.includes(k) && (!k.endsWith('2') || relic(G, k.slice(0, -1))) && !(k.startsWith('tablet') && G.ante < 2)); }
+function relicPool(G) { return Object.keys(D.RELIC).filter(k => !relic(G, k) && !G.rel.includes(k) && (!k.endsWith('2') || relic(G, k.slice(0, -1))) && !(k.startsWith('tablet') && G.ante < 2) && !(k.startsWith('crown') && banned(G, 'hero'))); }
 function oneCard(G, ids) {
   const w = { hero: banned(G, 'hero') ? 0 : 20, emb: banned(G, 'emb') ? 0 : 5 * (relic(G, 'compass2') ? 4 : relic(G, 'compass') ? 2 : 1), spell: banned(G, 'spell') ? 0 : 5 * (relic(G, 'quill2') ? 4 : relic(G, 'quill') ? 2 : 1), card: relic(G, 'cards') ? 5 : 0, occ: G.deck == 'ghost' ? 3 : 0 }; if (!w.hero && !w.card) w.card = 6;
   const k = weigh(G, w), it = k == 'hero' ? randHero(G, ids, false, 0, 1) : k == 'emb' ? { t: 'emb', id: randEmb(G), base: 3 } : k == 'spell' ? { t: 'spell', id: randSpell(G), base: 3 } : k == 'occ' ? { t: 'occ', id: randOcc(G), base: 4 } : randCard(G, relic(G, 'cards2') ? 1.5 : 0); if (it.t == 'hero') ids.push(it.id); return it;

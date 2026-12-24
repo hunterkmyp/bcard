@@ -198,7 +198,7 @@ const SP = {
   bless: { cls: 'paladin', n: '황금 서약', ...enh('gold', 1) },
   spirit: { cls: 'shaman', n: '정령 소환', d: '무작위 문장을 최대 2장 얻음', fn: (G, t, A) => { for (let i = 0; i < 2 && G.cons.length < A.consMax(G); i++) G.cons.push({ t: 'emb', id: A.randEmb(G) }); } },
   totem: { cls: 'shaman', n: '무지개 토템', ...enh('wild', 1) },
-  clone: { cls: 'rogue', n: '그림자 분신', need: [2, 2], d: '카드 2장을 고르면 왼쪽 카드가 오른쪽 카드와 똑같아짐', fn: (G, t) => { const [a, b] = t; a.r = b.r; a.s = b.s; a.e = b.e; a.x = b.x; } },
+  clone: { cls: 'rogue', n: '그림자 분신', need: [2, 2], d: '카드 2장을 고르면 왼쪽 카드가 오른쪽 카드와 똑같아짐', fn: (G, t) => { const [a, b] = t; for (const k of ['r', 's', 'e', 'x', 'seal', 'ed']) a[k] = b[k]; } },
   steal: { cls: 'rogue', n: '소매치기', d: '영웅들의 판매 값만큼 금화를 얻음 (최대 30)', fn: (G, t, A) => { G.gold += Math.min(30, G.heroes.reduce((a, j) => a + A.sellPrice(j), 0)); } },
   pact: { cls: 'warlock', n: '어둠의 계약', ...conv(3) },
   curse: { cls: 'warlock', n: '수정 저주', ...enh('glass', 1) },
