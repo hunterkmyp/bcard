@@ -13,7 +13,7 @@ const SEEDCH = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', mkSeed = () => Array.from({ l
 const BASE = () => ({ v: 3, stake: 1, ch: null, mod: {}, tags: [], offer: [], skips: 0, spUsed: 0, ocUsed: 0, embKinds: [], lastC: null, fd: [], anteCards: [], rel: [], queue: [], notes: [], nHands: 0, thrift: 0, infl: 0, juggle: 0 });
 function newRun(deck, seed, o = {}) {
   const text = typeof seed == 'string' && seed ? seed.toUpperCase() : null, sd = text || mkSeed();
-  const G = { ...BASE(), deck, seed: sd, custom: !!text, rs: typeof seed == 'number' ? seed : hash(sd), ante: 1, bi: 0, gold: 4, uid: 1, cards: [], draw: [], hand: [], heroes: [], cons: [], relics: [], lv: {}, played: {},
+  const G = { ...BASE(), deck, seed: sd, custom: !!text, day: o.day || 0, rs: typeof seed == 'number' ? seed : hash(sd), ante: 1, bi: 0, gold: 4, uid: 1, cards: [], draw: [], hand: [], heroes: [], cons: [], relics: [], lv: {}, played: {},
     gone: 0, embUsed: 0, total: 0, best: 0, bestHand: '', phase: 'blind', bossSeen: [], score: 0, hands: 0, disc: 0, reward: null, win: false, stake: o.stake || 1, ch: o.ch == null ? null : o.ch };
   if (G.ch != null) { G.deck = 'plainest'; G.mod = JSON.parse(JSON.stringify(D.CHAL[G.ch][2])); }
   D.HKEYS.forEach(k => { G.lv[k] = 1; G.played[k] = 0; });
@@ -289,7 +289,7 @@ function useEmb(G, k) { levelUp(G, k); G.embUsed++; if (!G.embKinds.includes(k))
 function useSpell(G, it, ids) {      // 문제가 있으면 이유를 돌려줌
   const sp = it.t == 'occ' ? D.OC[it.id] : D.SP[it.id], hand = G.phase == 'play' || G.pack && G.pack.hand, t = G.hand.filter(c => ids.includes(c.i));
   if (sp.need) { if (!hand) return '전투 중에 카드를 골라 쓰는 카드입니다'; if (t.length < sp.need[0] || t.length > sp.need[1]) return sp.need[0] == sp.need[1] ? `손패에서 카드를 ${sp.need[0]}장 고르세요` : `손패에서 카드를 ${sp.need[0]}~${sp.need[1]}장 고르세요`; }
-  if (sp.hand && !(hand && G.hand.length)) return '손패가 있을 때 쓸 수 있습니다'; if (sp.room && G.heroes.length >= heroMax(G)) return '영웅 자리가 가득 찼습니다'; if (sp.any && !G.heroes.length || sp.ed0 && !G.heroes.some(j => !j.ed)) return '쓸 수 있는 영웅이 없습니다'; const e = sp.chk && sp.chk(G, API); if (e) return e;
+  if (sp.hand && !(hand && G.hand.length)) return '손패가 있을 때 쓸 수 있습니다'; if (sp.room && G.heroes.length >= heroMax(G)) return '영웅 자리가 가득 찼습니다'; if (sp.any && !G.heroes.length || sp.ed0 && !G.heroes.some(j => !j.ed)) return '쓸 수 있는 영웅이 없습니다'; const e = sp.chk && sp.chk(G, API, it); if (e) return e;
   const i = G.cons.indexOf(it); if (i >= 0) G.cons.splice(i, 1); const m = sp.fn(G, t, API); if (typeof m == 'string') note(G, m); if (it.t == 'occ') G.ocUsed++; else { G.spUsed++; if (it.id != 'echo') G.lastC = { t: 'spell', id: it.id }; }
   G.heroes.forEach(j => { if (!j.ed) j.ed = ''; }); if (G.phase == 'play') { if (!G.hand.length) fill(G); force(G); check(G); } return '';
 }
