@@ -47,7 +47,7 @@ const interest = G => G.deck == 'gold' || G.mod.noInt ? 0 : Math.max(0, Math.min
 const canPay = (G, c) => c <= 0 || G.gold - c >= (any(G, 'debt') ? -20 : 0);
 
 function pickBoss(G) {
-  const last = G.ante % 8 == 0; let c = D.BOSS.map((b, i) => i).filter(i => last ? D.BOSS[i].a == 99 : D.BOSS[i].a <= G.ante);
+  const last = G.ante % 8 == 0; let c = D.BOSS.map((b, i) => i).filter(i => (last ? D.BOSS[i].a == 99 : D.BOSS[i].a <= G.ante) && !(D.BOSS[i].leaf && banned(G, 'hero')));
   const f = c.filter(i => !G.bossSeen.includes(i)); if (f.length) c = f; else G.bossSeen = G.bossSeen.filter(i => !c.includes(i)); const d = c.filter(i => i != G.boss); G.boss = pick(G, d.length ? d : c); G.bossSeen.push(G.boss);
 }
 const randTag = G => pick(G, Object.keys(D.TAG).filter(k => !(G.mod.ban || []).some(b => ({ hero: ['fine', 'rare', 'nega', 'foil', 'holo', 'poly', 'phero', 'duo'], emb: ['pemb'], spell: ['pspell'] })[b].includes(k)) && !(G.ante < 2 && ['nega', 'pemb', 'pocc', 'handy', 'thrift', 'duo', 'orbit', 'relic'].includes(k))));
@@ -80,7 +80,7 @@ function fill(G, played) {
 }
 const isFace = (G, c) => c.e != 'stone' && (c.r > 10 && c.r < 14 || any(G, 'allface'));
 function debuffed(G, c) {
-  const b = bf(G); if (b.leaf && !G.soldIn || b.pillar && G.anteCards.includes(c.i)) return true; if (c.e == 'stone') return false;
+  const b = bf(G); if (b.leaf && !G.soldIn && !banned(G, 'hero') || b.pillar && G.anteCards.includes(c.i)) return true; if (c.e == 'stone') return false;
   return b.suit != null && (c.s == b.suit || c.e == 'wild' || any(G, 'smear') && c.s % 2 == b.suit % 2) || !!b.face && isFace(G, c);
 }
 // ---- 족보 ----
@@ -276,10 +276,10 @@ function choose(G, i, ids = []) {
 }
 function skipPack(G) { run(G, 'skipPack'); closePack(G); }
 function leaveShop(G) { run(G, 'leave', API); G.shop = null; G.phase = 'blind'; }
-function sold(G) { G.soldIn = 1; G.heroes.forEach(j => alive(j) && D.H[j.id].sold && D.H[j.id].sold(G, j)); }
+function sold(G) { G.heroes.forEach(j => alive(j) && D.H[j.id].sold && D.H[j.id].sold(G, j)); }
 function sellHero(G, i) {
   const j = G.heroes[i]; if (!j || j.et) return 0; const p = sellPrice(j), st = G.heroes[G.stun]; G.gold += p; G.heroes.splice(i, 1); const h = D.H[j.id], b0 = bf(G); if (h.sell && j.pe !== 0) h.sell(G, j, API);
-  if (G.bossOff && b0.id) { if (b0.one) G.hands = Math.max(1, maxHands(G) - G.usedHands.length); if (b0.nodisc) G.disc = maxDisc(G); G.fd = []; G.hide = 0; G.force = 0; } sold(G); G.stun = st && !G.bossOff ? G.heroes.indexOf(st) : -1; if (G.phase == 'shop' && G.queue.length) nextPack(G, 'shop'); reprice(G); return p;
+  if (G.bossOff && b0.id) { if (b0.one) G.hands = Math.max(1, maxHands(G) - G.usedHands.length); if (b0.nodisc) G.disc = maxDisc(G); G.fd = []; G.hide = 0; G.force = 0; } sold(G); G.soldIn = 1; G.stun = st && !G.bossOff ? G.heroes.indexOf(st) : -1; if (G.phase == 'shop' && G.queue.length) nextPack(G, 'shop'); reprice(G); return p;
 }
 function sellCons(G, i) { G.cons.splice(i, 1); G.gold++; sold(G); return 1; }
 function moveHero(G, i, j) { const st = G.heroes[G.stun], [h] = G.heroes.splice(i, 1); G.heroes.splice(j, 0, h); G.stun = st ? G.heroes.indexOf(st) : -1; }

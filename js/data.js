@@ -153,7 +153,7 @@ Object.assign(H, {
   om: { g: 19, n: '옴', f: '거석 장로 옴', r: 2, d: j => `득점한 2마다 칩 +8 성장 (지금 +${j.v || 0})`, card: (S, c, j) => S.num(c) && c.r == 2 && S.real && grow(j, 8) && { t: '성장!' }, hand: (S, j) => j.v && { c: j.v } },
   serpan: { g: 19, n: '세르판', f: '온천 장로 세르판', r: 1, d: '전투에서 버리기를 안 썼으면 남은 버리기마다 금화 +2', end: G => G.usedDisc ? 0 : 2 * G.disc },
   chief2: { g: 19, n: '브란', f: '마을장 브란', r: 1, d: '전투를 시작할 때 일반 영웅을 최대 2명 데려옴 (자리 필요)', start: (G, j, A) => { for (let i = 0; i < 2; i++) if (G.heroes.length < A.heroMax(G)) A.addHero(G, A.randHero(G, [], 0, 1)); } },
-  steward: { g: 19, n: '한', f: '요새 집사 한', r: 3, d: j => `전투 2번을 함께한 뒤 팔면 무작위 영웅 1명을 복제 (${Math.min(2, j.v || 0)}/2)`, turn: (G, j) => { grow(j, 1); }, sell: (G, j, A) => { if ((j.v || 0) >= 2 && G.heroes.length) { const k = { ...A.pick(G, G.heroes) }; if (k.ed == 'nega') k.ed = ''; G.heroes.push(k); } } },
+  steward: { g: 19, n: '한', f: '요새 집사 한', r: 3, d: j => `전투 2번을 함께한 뒤 팔면 무작위 영웅 1명을 복제 (${Math.min(2, j.v || 0)}/2)`, turn: (G, j) => { grow(j, 1); }, sell: (G, j, A) => { if ((j.v || 0) >= 2 && G.heroes.length) { const k = { ...A.pick(G, G.heroes) }; if (k.ed == 'nega') k.ed = ''; if (G.heroes.length < A.heroMax(G)) G.heroes.push(k); } } },
   dragong: { g: 19, n: '드라곤', f: '용의 수호자 드라곤', r: 3, d: (j, G) => `덱에 강화 카드가 16장 이상이면 배수 ×3 (지금 ${cnt(G, c => c.e)}장)`, hand: S => cnt(S.G, c => c.e) >= 16 && { x: 3 } },
   guild_ashtown: { g: 20, n: '모르', f: '숙소지기 모르', r: 1, d: '손에 남은 J·Q·K마다 1/2 확률로 금화 +1', held: (S, c) => S.face(c) && S.p(1, 2) && { g: 1 } },
   guild_cloud: { g: 20, n: '페로', f: '둥지지기 페로', r: 2, d: (j, G) => `전투가 끝날 때 덱의 9마다 금화 +1 (지금 +${cnt(G, c => c.r == 9 && c.e != 'stone')})`, end: G => cnt(G, c => c.r == 9 && c.e != 'stone') },
