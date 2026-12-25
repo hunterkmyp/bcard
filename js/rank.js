@@ -7,7 +7,7 @@ window.BRANK = {
   clean,
   async top() { const j = await req(':runQuery', { structuredQuery: { from: [{ collectionId: 'rank' }], orderBy: [{ field: { fieldPath: 's' }, direction: 'DESCENDING' }], limit: 20 } }), seen = {}; return j.filter(x => x.document).map(x => { const f = x.document.fields; return { n: f.n.stringValue, s: +f.s.integerValue, a: +f.a.integerValue }; }).filter(x => !seen[x.n] && (seen[x.n] = 1)).slice(0, 10); },
   send(n, s, a) { return req('/rank', { fields: { n: { stringValue: clean(n) }, s: { integerValue: String(Math.max(1, Math.min(1e8, Math.floor(s)))) }, a: { integerValue: String(Math.min(100, a)) } } }); },
-  local() { try { return JSON.parse(localStorage.bcard_rec || '[]'); } catch (e) { return []; } },
+  local() { try { const a = JSON.parse(localStorage.bcard_rec || '[]'); return Array.isArray(a) ? a.filter(x => x && typeof x == 'object') : []; } catch (e) { return []; } },
   addLocal(r) { try { const a = this.local(); a.push(r); a.sort((x, y) => y.s - x.s); localStorage.bcard_rec = JSON.stringify(a.slice(0, 10)); } catch (e) { } },
 };
 })();
