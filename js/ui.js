@@ -54,7 +54,7 @@ function drag(el, list, onDrop) {
   el.addEventListener('pointerdown', e => {
     if (busy || e.button > 0) return; const x0 = e.clientX, y0 = e.clientY, k = st.getBoundingClientRect().width / W, base = el.style.transform; let on = false; dragged = false;
     const mv = q => { const dx = (q.clientX - x0) / k, dy = (q.clientY - y0) / k; if (!on && Math.hypot(dx, dy) < 9) return; if (!on) { on = dragged = true; hideTip(); el.classList.add('drag'); } el.style.transform = `translate(${dx}px,${dy}px) ` + base; };
-    const up = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); if (!on) return; const c = pos(el), cx = c.x + c.w / 2, r = list().filter(o => o != el).map(o => { const q = pos(o); return q.x + q.w / 2; }); el.classList.remove('drag'); BS.fx('deal'); onDrop(r.filter(x => x < cx).length); setTimeout(() => dragged = false, 30); };
+    const up = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); if (!on) return; const c = pos(el), cx = c.x + c.w / 2, cy = c.y + c.h / 2, two = port && step && el.parentNode.id == 'cards', r = list().filter(o => o != el).map(o => { const q = pos(o), qy = q.y + q.h / 2; return two && Math.abs(qy - cy) > step / 2 ? (qy < cy ? -1e9 : 1e9) : q.x + q.w / 2; }); el.classList.remove('drag'); BS.fx('deal'); onDrop(r.filter(x => x < cx).length); setTimeout(() => dragged = false, 30); };
     addEventListener('pointermove', mv); addEventListener('pointerup', up); addEventListener('pointercancel', up);
   });
 }
@@ -75,7 +75,7 @@ function panel(prev) {
 function tagTips(root) { root.querySelectorAll('.tag').forEach(e => { hover(e, () => info({ t: 'tag', id: e.dataset.t })); e.onclick = v => { v.stopPropagation(); if (tipFor == e) return hideTip(); tipFor = e; tip(e, info({ t: 'tag', id: e.dataset.t })); }; }); }
 function useC(i) { const c = G.cons[i], wasPlay = G.phase == 'play', er = tally(() => B.useCons(G, i, sel)); if (er) return toast(er, 1); BS.fx(c.t == 'emb' ? 'level' : c.t == 'occ' ? 'occ' : 'magic'); sel = []; hideTip(); if (G.phase == 'over') return over(); render(); save(); notes(); if (wasPlay) wonAside(); }
 function bars() {
-  const hb = $('#heroes'), cb = $('#cons'), hw = port ? 204 : 384, cw = port ? 82 : 158, n = G.heroes.length, m = G.cons.length; hb.style.display = cb.style.display = '';
+  const hb = $('#heroes'), cb = $('#cons'), hw = port ? 204 : W - 336, cw = port ? 82 : 158, n = G.heroes.length, m = G.cons.length; hb.style.display = cb.style.display = '';
   hb.innerHTML = n ? '' : `<div class="hint">영웅 카드 자리</div>`; cb.innerHTML = m ? '' : `<div class="hint">주문<br>문장</div>`;
   const lay = (el, w, n, i) => { const s = n > 1 ? Math.min(77, (w - 72) / (n - 1)) : 0; el.style.transform = `translate(${Math.round((w - 72 - s * (n - 1)) / 2 + s * i)}px,0)`; };
   G.heroes.forEach((j, i) => { hb.insertAdjacentHTML('beforeend', itemHTML({ t: 'hero', ...j }, G.hide)); const el = hb.lastChild; if (i == G.stun) el.classList.add('stun'); lay(el, hw, n, i); hover(el, () => G.hide ? '뒤집힌 영웅' : info({ t: 'hero', ...j })); el.onclick = e => { e.stopPropagation(); if (!dragged) heroTip(el, i); }; drag(el, () => [...hb.querySelectorAll('.card')], to => { if (to != i) { B.moveHero(G, i, to); save(); } render(); }); });
@@ -117,7 +117,7 @@ async function doPlay() {
   if (busy) return; const ids = sel.slice(), before = G.hand.filter(c => ids.includes(c.i)); if (!B.canPlay(G, before)) return; busy = true; hideTip(); ctrl(); const hs = $('#heroes').querySelectorAll('.card'), cs = $('#cons').querySelectorAll('.card'), old = G.score, tgt = B.target(G); const mine = {}; before.forEach(c => { mine[c.i] = els[c.i]; if (G.fd.includes(c.i)) { els[c.i].innerHTML = faceHTML(c); BS.fx('flip'); } });
   const rest = G.hand.filter(c => !ids.includes(c.i)), hid = { ...els }; const r = tally(() => B.play(G, ids)); sel = []; pro.hd[r.k] = (pro.hd[r.k] || 0) + 1; if (G.ch == null && !G.custom) pro.best = Math.max(pro.best, r.total); savePro();
   save(); $('#hn').textContent = D.HAND[r.k][0]; $('#hl').textContent = 'Lv.' + G.lv[r.k]; $('#hl').style.visibility = ''; setCM(...r.base); rest.forEach((c, i) => hid[c.i] && put(hid[c.i], handPos(i, rest.length), i + 1));
-  const n = before.length, stp = port ? 50 : 74, x0 = port ? 150 - (72 + stp * (n - 1)) / 2 : 346 - (72 + stp * (n - 1)) / 2, y0 = port ? Math.min(170, H - 410) : 166; before.forEach((c, i) => { mine[c.i].classList.remove('sel'); put(mine[c.i], [x0 + stp * i, y0 + (r.score.includes(c.i) ? 0 : 14)], 20 + i); }); BS.fx('deal'); await dl(420);
+  const n = before.length, stp = port ? 50 : 74, x0 = port ? 150 - (72 + stp * (n - 1)) / 2 : 346 + (W - 720) / 2 - (72 + stp * (n - 1)) / 2, y0 = port ? Math.min(170, H - 410) : 166; before.forEach((c, i) => { mine[c.i].classList.remove('sel'); put(mine[c.i], [x0 + stp * i, y0 + (r.score.includes(c.i) ? 0 : 14)], 20 + i); }); BS.fx('deal'); await dl(420);
   let k = 0; for (const s of r.steps) {
     if (s.bal) { const p = pos($('.cm') || $('#heroes')); pop('균형!', port ? 65 : p.x + p.w / 2, p.y - 14, 'vio'); BS.fx('magic'); setCM(s.chips, s.mult); await dl(420); continue; }
     const src = s.card ? hid[s.card] : s.on ? hid[s.on] : null, he = s.hero != null ? hs[s.hero] : s.cons != null ? cs[s.cons] : null; if (src) jolt(src, 'hit'); if (he) jolt(he, 'hit'); const e = he && !s.on ? he : src || $('#heroes'), p = pos(e), x = p.x + p.w / 2, y = he && !s.on || s.bond != null ? p.y + p.h - 4 : p.y - 14;
@@ -219,13 +219,18 @@ let tt; function toast(s, bad) { const t = $('#toast'); t.textContent = s; t.cla
 function modal(html, cls = '') { hideTip(); const m = $('#modal'); m.innerHTML = `<div class="box ${cls}">${html}</div>`; m.className = 'on'; m.onclick = e => { if (e.target == m && m.dataset.lock != '1') closeM(); }; m.dataset.lock = ''; m.querySelectorAll('[data-x]').forEach(b => b.onclick = closeM); return m; }
 function closeM() { $('#modal').className = ''; $('#modal').innerHTML = ''; }
 
+const probe = document.body.appendChild(Object.assign(document.createElement('div'), { style: 'position:fixed;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)' }));
+let cw = 76, step = 0;   // 가로: 버튼 폭 · 세로: 손패 두 줄 사이 간격
 function fit() {
-  const w = innerWidth, h = innerHeight; port = h > w * 1.05; if (port) { W = 300; H = Math.max(540, Math.min(680, Math.round(300 * h / w))); } else { W = 720; H = 405; }
-  const k = Math.min(w / W, h / H); st.style.width = W + 'px'; st.style.height = H + 'px'; st.style.setProperty('--h', H + 'px'); st.style.transform = `translate(${Math.floor((w - W * k) / 2)}px,${Math.floor((h - H * k) / 2)}px) scale(${k})`; st.classList.toggle('port', port); if (busy) return; if (G) render(); else if ($('#area').classList.contains('menu')) menu();
+  const sa = getComputedStyle(probe), pl = parseFloat(sa.paddingLeft) || 0, pt = parseFloat(sa.paddingTop) || 0, w = innerWidth - pl - (parseFloat(sa.paddingRight) || 0), h = innerHeight - pt - (parseFloat(sa.paddingBottom) || 0);
+  port = h > w * 1.05; if (port) { W = 300; H = Math.max(540, Math.min(680, Math.round(300 * h / w))); } else { H = 405; W = Math.max(720, Math.min(880, Math.round(405 * w / h))); }
+  cw = W >= 750 ? 104 : 76; step = Math.max(40, Math.min(102, H - 506));
+  const k = Math.min(w / W, h / H); st.style.width = W + 'px'; st.style.height = H + 'px'; for (const [n, v] of [['--h', H], ['--w', W], ['--x', W - 720], ['--cw', cw], ['--step', step]]) st.style.setProperty(n, v + 'px'); st.style.transform = `translate(${Math.floor(pl + (w - W * k) / 2)}px,${Math.floor(pt + (h - H * k) / 2)}px) scale(${k})`; st.classList.toggle('port', port); if (busy) return; if (G) render(); else if ($('#area').classList.contains('menu')) menu();
 }
 function handPos(i, n, up) {
-  const w = port ? 290 : 468, x0 = port ? 5 : 164, y = port ? H - 180 : 298, s = n > 1 ? Math.min(port ? 60 : 66, (w - 72) / (n - 1)) : 0, m = (n - 1) / 2; const a = port ? 0 : (i - m) * 1.1;
-  return [x0 + (w - 72 - s * (n - 1)) / 2 + s * i, y + (port ? 0 : Math.abs(i - m) ** 2 * .45) - (up ? 14 : 0), a];
+  if (port) { const two = n > 5, per = two ? Math.ceil(n / 2) : n, row = i < per ? 0 : 1, m = row ? n - per : per, j = i - row * per, s = m > 1 ? Math.min(73, 218 / (m - 1)) : 0; return [5 + (218 - s * (m - 1)) / 2 + s * j, H - 180 - (two && !row ? step : 0) - (up ? 14 : 0), 0]; }
+  const w = W - cw - 176, s = n > 1 ? Math.min(66, (w - 72) / (n - 1)) : 0, m = (n - 1) / 2;
+  return [164 + (w - 72 - s * (n - 1)) / 2 + s * i, 294 + Math.abs(i - m) ** 2 * .4 - (up ? 14 : 0), (i - m) * 1.1];
 }
 const put = (el, [x, y, a = 0, k = 1], z) => { el.style.transform = `translate(${x}px,${y}px) rotate(${a}deg) scale(${k})`; if (z != null) el.style.zIndex = z; };
 function foe() {
