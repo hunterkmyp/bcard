@@ -221,7 +221,12 @@ function closeM() { $('#modal').className = ''; $('#modal').innerHTML = ''; }
 
 const probe = document.body.appendChild(Object.assign(document.createElement('div'), { style: 'position:fixed;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)' }));
 let cw = 76, step = 0;   // 가로: 버튼 폭 · 세로: 손패 두 줄 사이 간격
+let lastW = 0, lastH = 0;
 function fit() {
+  const f = document.activeElement; if (f && f.tagName == 'INPUT' && f.type == 'text' && innerWidth == lastW && innerHeight < lastH) {   // 글자 입력 중 키보드가 높이만 줄이면: 배치는 두고 입력칸을 보이게 올림
+    const r = f.getBoundingClientRect(), t = new DOMMatrix(st.style.transform); st.style.transform = `translate(${t.e}px,${t.f + innerHeight / 2 - r.top - r.height / 2}px) scale(${t.a})`; return;
+  }
+  lastW = innerWidth; lastH = innerHeight; hideTip();
   const sa = getComputedStyle(probe), pl = parseFloat(sa.paddingLeft) || 0, pt = parseFloat(sa.paddingTop) || 0, w = innerWidth - pl - (parseFloat(sa.paddingRight) || 0), h = innerHeight - pt - (parseFloat(sa.paddingBottom) || 0);
   port = h > w * 1.05; if (port) { W = 300; H = Math.max(540, Math.min(680, Math.round(300 * h / w))); } else { H = 405; W = Math.max(720, Math.min(880, Math.round(405 * w / h))); }
   cw = W >= 750 ? 104 : 76; step = Math.max(40, Math.min(102, H - 506));
@@ -247,7 +252,7 @@ function vHands() { const ks = D.HKEYS.filter(k => !D.SECRET.includes(k) || G.pl
 const rkT = a => a.length ? `<table>${a.map((r, i) => `<tr><td><b class="${i < 3 ? 'au' : 'dim'}">${i + 1}</b></td><td>${esc(r.n || '나')}</td><td class="r"><b>${fmt(r.s)}</b></td><td class="r dim">제${r.a}장</td></tr>`).join('')}</table>` : '<div class="dim" style="text-align:center;padding:8px">아직 기록이 없습니다</div>';
 async function fillRank(box) { box.innerHTML = '<div class="dim" style="text-align:center">불러오는 중…</div>'; try { box.innerHTML = rkT(await BRANK.top()); } catch (e) { box.innerHTML = '<div class="dim" style="text-align:center;padding:6px">온라인 순위에 연결할 수 없습니다</div>'; } }
 function vRank() { const m = modal(`<h2>순위</h2><h3>온라인 (총 피해)</h3><div class="on"></div><h3>이 기기 기록</h3>${rkT(BRANK.local())}<div class="foot"><button data-x>닫기</button></div>`); fillRank(m.querySelector('.on')); }
-addEventListener('resize', fit); addEventListener('contextmenu', e => e.preventDefault()); st.addEventListener('click', e => { if (tipFor && !e.target.closest('#tip')) hideTip(); });
+addEventListener('resize', fit); addEventListener('focusout', e => { if (e.target.type == 'text') setTimeout(fit, 250); }); addEventListener('contextmenu', e => e.preventDefault()); st.addEventListener('click', e => { if (tipFor && !e.target.closest('#tip')) hideTip(); });
 addEventListener('keydown', e => { if (e.target.tagName == 'INPUT') return; const md = $('#modal').classList.contains('on'); if (e.key == 'Escape') { if (md) { if ($('#modal').dataset.lock != 1) closeM(); } else if (G) vOpt(); return; } if (md || !G || G.phase != 'play' || busy) return; if (/^[1-9]$/.test(e.key)) { const c = G.hand[+e.key - 1]; if (c) tap(c.i); } else if (e.key == 'Enter') { e.preventDefault(); doPlay(); } else if (e.key == 'd' || e.key == 'ㅇ') doDisc(); else if (e.key == 's' || e.key == 'ㄴ') { sort = sort == 'r' ? 's' : 'r'; cards(); } });
 if (D.DECK[opt.deck]) deck = opt.deck; stake = opt.stake || 1; BS.onsong = id => { const e = $('#song'), n = BS.songs.find(x => x[0] == id)[1]; e.textContent = '♪ ' + n; e.className = ''; void e.offsetWidth; e.className = 'on'; }; saveOpt(); fit(); menu(); window.BUI = { get G() { return G; }, set G(v) { G = v; }, render, get busy() { return busy; }, get sel() { return sel; }, pro, menu };
 if (location.protocol.startsWith('http')) { const l = document.createElement('link'); l.rel = 'manifest'; l.href = 'manifest.webmanifest'; document.head.append(l); if (navigator.serviceWorker && window.BV) navigator.serviceWorker.register('sw.js').catch(() => { }); }
