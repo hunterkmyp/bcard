@@ -59,7 +59,7 @@ const H = {   // r 등급(1 일반 2 고급 3 희귀 4 전설)
   sapphire: { n: '사파이어', r: 3, d: (j, G) => `지금까지 쓴 문장마다 ×0.1 (지금 ×${(1 + .1 * (G ? G.embUsed : 0)).toFixed(1)})`, hand: S => S.G.embUsed && { x: 1 + .1 * S.G.embUsed } },
   topaz: { n: '토파즈', r: 2, d: '가진 금화 1개마다 칩 +3', hand: S => S.G.gold > 0 && { c: 3 * S.G.gold } },
   leviathan: { n: '레비아탄', r: 4, d: j => `카드를 20장 버릴 때마다 ×1 성장 (지금 ×${1 + Math.floor((j.v || 0) / 20)}, ${(j.v || 0) % 20}/20장)`, hand: (S, j) => (j.v || 0) >= 20 && { x: 1 + Math.floor(j.v / 20) }, disc: (G, j, n) => { j.v = (j.v || 0) + n; } },
-  terragon: { n: '테라곤', r: 4, d: '득점한 카드가 영구히 칩 +10', card: (S, c) => { if (S.real) c.x = (c.x || 0) + 10; return { c: 10 }; } },
+  terragon: { n: '테라곤', r: 4, d: '득점한 카드가 영구히 칩 +10', card: (S, c) => { if (S.real || S.est) c.x = (c.x || 0) + 10; return { c: 10 }; } },
   voltar: { n: '볼타르', r: 4, d: '득점한 모든 카드가 한 번 더 발동', rep: () => 1 },
   vortex: { n: '볼텍스', r: 4, d: '손에 남은 카드마다 배수 ×1.2', held: () => ({ x: 1.2 }) },
 };
@@ -150,7 +150,7 @@ Object.assign(H, {
   elder: { g: 19, n: '오렌', f: '촌장 오렌', r: 2, d: j => `득점한 ${SUIT[j.s || 0]} ${rn(j.q || 14)}마다 배수 ×2, 카드는 전투마다 바뀜`, start: (G, j, A) => { const c = A.pick(G, G.cards.filter(c => c.e != 'stone')); if (c) { j.s = c.s; j.q = c.r; } }, card: (S, c, j) => S.is(c, j.s || 0) && c.r == (j.q || 14) && { x: 2 } },
   kara: { g: 19, n: '카라', f: '원로 카라', r: 3, d: '함께 있는 고급 영웅마다 배수 ×1.5', hand: S => { const n = S.G.heroes.filter(h => H[h.id].r == 2).length; return n && { x: pc(1.5 ** n) }; } },
   ruk: { g: 19, n: '루크', f: '원로 루크', r: 3, d: '상점을 나갈 때 가진 소모품 1장을 복제 (자리 필요)', leave: (G, j, A) => { if (G.cons.length && G.cons.length < A.consMax(G)) G.cons.push({ ...A.pick(G, G.cons) }); } },
-  om: { g: 19, n: '옴', f: '거석 장로 옴', r: 2, d: j => `득점한 2마다 칩 +8 성장 (지금 +${j.v || 0})`, card: (S, c, j) => S.num(c) && c.r == 2 && S.real && grow(j, 8) && { t: '성장!' }, hand: (S, j) => j.v && { c: j.v } },
+  om: { g: 19, n: '옴', f: '거석 장로 옴', r: 2, d: j => `득점한 2마다 칩 +8 성장 (지금 +${j.v || 0})`, card: (S, c, j) => S.num(c) && c.r == 2 && (S.real || S.est) && grow(j, 8) && { t: '성장!' }, hand: (S, j) => j.v && { c: j.v } },
   serpan: { g: 19, n: '세르판', f: '온천 장로 세르판', r: 1, d: '전투에서 버리기를 안 썼으면 남은 버리기마다 금화 +2', end: G => G.usedDisc ? 0 : 2 * G.disc },
   chief2: { g: 19, n: '브란', f: '마을장 브란', r: 1, d: '전투를 시작할 때 일반 영웅을 최대 2명 데려옴 (자리 필요)', start: (G, j, A) => { for (let i = 0; i < 2; i++) if (G.heroes.length < A.heroMax(G)) A.addHero(G, A.randHero(G, [], 0, 1)); } },
   steward: { g: 19, n: '한', f: '요새 집사 한', r: 3, d: j => `전투 2번을 함께한 뒤 팔면 무작위 영웅 1명을 복제 (${Math.min(2, j.v || 0)}/2)`, turn: (G, j) => { grow(j, 1); }, sell: (G, j, A) => { if ((j.v || 0) >= 2 && G.heroes.length) { const k = { ...A.pick(G, G.heroes) }; if (k.ed == 'nega') k.ed = ''; if (G.heroes.length < A.heroMax(G)) G.heroes.push(k); } } },

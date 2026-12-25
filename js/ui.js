@@ -103,7 +103,7 @@ function preview() {
   const gh = $('#foe .hp i'); if (gh) gh.style.width = 0;
   const cs = G.hand.filter(c => sel.includes(c.i)); if (!cs.length) return panel(); const k = B.evalHand(cs, B.opts(G)).k, b = B.bf(G), [c, m] = B.baseOf(G, k, b.arm ? 1 : 0); let bad = ''; if (cs.some(c => G.fd.includes(c.i))) return panel({ k, hide: 1 });
   if (b.once && G.usedHands.includes(k) || b.same && G.usedHands.length && G.usedHands[0] != k) bad = '피해 0!'; else if (b.ox && k == B.mostPlayed(G)) bad = '금화를 빼앗김!'; else if (G.phase == 'play' && !B.canPlay(G, cs)) bad = '5장을 내야 함'; panel({ k, c, m, bad });
-  if (opt.pv && G.phase == 'play' && B.canPlay(G, cs) && !G.hide) { const t = B.score(G, cs).total, tg = B.target(G), hp = $('#foe .hp'); $('#pvl').textContent = '예상 약 ' + fmt(t); $('#pvl').className = t >= tg - G.score ? 'gr' : 'au'; if (hp) { const l = Math.max(0, tg - G.score); $('#foe .hp i').style.cssText = `left:${Math.max(0, l - t) / tg * 100}%;width:${Math.min(t, l) / tg * 100}%`; } }
+  if (opt.pv && G.phase == 'play' && B.canPlay(G, cs) && !G.hide) { const t = B.estimate(G, cs).total, tg = B.target(G), hp = $('#foe .hp'); $('#pvl').textContent = '예상 약 ' + fmt(t); $('#pvl').className = t >= tg - G.score ? 'gr' : 'au'; if (hp) { const l = Math.max(0, tg - G.score); $('#foe .hp i').style.cssText = `left:${Math.max(0, l - t) / tg * 100}%;width:${Math.min(t, l) / tg * 100}%`; } }
 }
 function ctrl() {
   const c = $('#ctrl'); if (!handOn()) return c.innerHTML = ''; const cs = G.hand.filter(c => sel.includes(c.i)), pl = G.phase == 'play';

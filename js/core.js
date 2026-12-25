@@ -111,15 +111,17 @@ function resolve(G, i) { let k = i, t = 0; while (G.heroes[k] && D.H[G.heroes[k]
 
 // ---- 점수: 순서대로 일어난 일(steps)을 함께 돌려줘 화면이 그대로 보여 줌 ----
 function score(G, cards, isReal) {
-  const real = !!isReal, ev = evalHand(cards, opts(G)), b = bf(G), [bc, bm] = baseOf(G, ev.k, !real && b.arm ? 1 : 0), steps = [], sm = any(G, 'smear'), af = any(G, 'allface'), cap = c => G.mod.chipGold ? Math.min(c, Math.max(0, G.gold)) : c;
-  const S = { G, A: API, cards, k: ev.k, chips: cap(bc), mult: bm, real, gold: 0, first: null, broke: [], kill: [], scored: ev.score, rest: G.hand.filter(c => !cards.includes(c)), nth: G.usedHands.length + 1, last: real ? G.hands == 0 : G.hands == 1,
+  const real = isReal === true, est = isReal === 'est', ev = evalHand(cards, opts(G)), b = bf(G), [bc, bm] = baseOf(G, ev.k, !real && b.arm ? 1 : 0), steps = [], sm = any(G, 'smear'), af = any(G, 'allface'), cap = c => G.mod.chipGold ? Math.min(c, Math.max(0, G.gold)) : c;
+  const S = { est, G, A: API, cards, k: ev.k, chips: cap(bc), mult: bm, real, gold: 0, first: null, broke: [], kill: [], scored: ev.score, rest: G.hand.filter(c => !cards.includes(c)), nth: G.usedHands.length + 1, last: real ? G.hands == 0 : G.hands == 1,
     is: (c, s) => suitOk(c, s, sm), num: c => c.e != 'stone', face: c => c.e != 'stone' && (af || c.r > 10 && c.r < 14), has: k => !!ev.has[k], rnd: () => real ? rnd(G) : 1, p: (n, d) => real && chance(G, n, d), dead: c => debuffed(G, c), chip: c => chipOf(c.r),
     four: () => { const live = ev.score.filter(c => c.e != 'stone' && !debuffed(G, c)); const go = (s, used) => s == 4 || live.some((c, i) => !(used >> i & 1) && suitOk(c, s, sm) && go(s + 1, used | 1 << i)); return go(0, 0); } };
   const zero = b.once && G.usedHands.includes(ev.k) || b.same && G.usedHands.length && G.usedHands[0] != ev.k;
-  const ap = (o, src) => { if (!o || typeof o != 'object') return; if (o.c) S.chips = cap(S.chips + o.c); if (o.m) S.mult += o.m; if (o.x) S.mult *= o.x; if (o.g) { S.gold += o.g; if (real) G.gold += o.g; } S.mult = Math.round(S.mult * 100) / 100; if (o.c || o.m || o.x || o.g || o.t) steps.push({ ...src, o, chips: S.chips, mult: S.mult }); };
+  const ap = (o, src) => { if (!o || typeof o != 'object') return; if (o.c) S.chips = cap(S.chips + o.c); if (o.m) S.mult += o.m; if (o.x) S.mult *= o.x; if (o.g) { S.gold += o.g; if (real || est) G.gold += o.g; } S.mult = Math.round(S.mult * 100) / 100; if (o.c || o.m || o.x || o.g || o.t) steps.push({ ...src, o, chips: S.chips, mult: S.mult }); };
   const each = f => G.heroes.forEach((j, i) => { if (i == G.stun || !alive(j)) return; const t = resolve(G, i); if (t) f(D.H[t.id], t, i); });
   const glow = (ed, src) => { if (ed == 'foil') ap({ c: 50 }, src); if (ed == 'holo') ap({ m: 10 }, src); if (ed == 'poly') ap({ x: 1.5 }, src); };
-  if (real) G.heroes.forEach((j, i) => { const h = D.H[j.id]; if (i == G.stun || !alive(j)) return; const u = h.before && h.before(S, j); if (u) steps.push({ hero: i, up: 1, chips: S.chips, mult: S.mult }); });
+  if (est) G.played[ev.k]++;
+  if (real || est) G.heroes.forEach((j, i) => { const h = D.H[j.id]; if (i == G.stun || !alive(j)) return; const u = h.before && h.before(S, j); if (u) steps.push({ hero: i, up: 1, chips: S.chips, mult: S.mult }); });
+  if (est) G.played[ev.k]--;
   S.first = ev.score.find(c => S.face(c) && !debuffed(G, c));
   for (const c of ev.score) {
     if (debuffed(G, c)) { steps.push({ card: c.i, dead: 1, chips: S.chips, mult: S.mult }); continue; }
@@ -141,6 +143,12 @@ function score(G, cards, isReal) {
   if (relic(G, 'lens2')) G.cons.forEach((c, i) => { if (c.t == 'emb' && c.id == ev.k) ap({ x: 1.5 }, { cons: i }); });
   if (G.deck == 'storm') { const v = Math.floor((S.chips + S.mult) / 2); S.chips = S.mult = v; steps.push({ bal: 1, chips: v, mult: v }); }
   return { S, k: ev.k, base: [cap(bc), bm], score: ev.score.map(c => c.i), steps, chips: S.chips, mult: S.mult, total: zero ? 0 : Math.floor(S.chips * S.mult), zero, broke: S.broke, gold: S.gold };
+}
+// 예상 피해: 판의 복사본에서, 실제로 낼 때 점수보다 먼저 일어나는 일(금화를 뺏는 우두머리 · 성장 영웅)까지 적용해 계산. 확률 효과는 뺌
+function estimate(G, cards) {
+  const C = load(JSON.parse(JSON.stringify(G))), cs = cards.map(c => C.hand.find(x => x.i == c.i)), b = bf(C), k = evalHand(cs, opts(C)).k;
+  if (b.toll) C.gold = Math.min(C.gold, Math.max(0, C.gold - cs.length)); if (b.ox && k == mostPlayed(C)) C.gold = Math.min(0, C.gold);
+  return score(C, cs, 'est');
 }
 function canPlay(G, cards) {
   if (G.phase != 'play' || G.hands < 1 || !cards.length || cards.length > 5) return false; const b = bf(G);
@@ -294,6 +302,6 @@ function useSpell(G, it, ids) {      // 문제가 있으면 이유를 돌려줌
   G.heroes.forEach(j => { if (!j.ed) j.ed = ''; }); if (G.phase == 'play') { if (!G.hand.length) fill(G); force(G); check(G); } return '';
 }
 function useCons(G, i, ids) { const it = G.cons[i]; if (!it) return '없음'; if (it.t == 'emb') { G.cons.splice(i, 1); useEmb(G, it.id); return ''; } return useSpell(G, it, ids); }
-const API = { rnd, pick, chance, addCard, copyCard, randPlain, randEnh, killRand, giveSpell, giveOcc, addHero, randHero, consMax, levelUp, opts, any, addTag, load, bf, mkSeed, interest, canPay, cost, relicCost, swapBoss, isFace, alive, mostPlayed, openPack, reprice, newRun, targetOf, target, foeOf, boss, startBlind, evalHand, score, canPlay, play, discard, collect, reroll, rrCost, buy, choose, skipPack, leaveShop, sellHero, sellCons, moveHero, sellPrice, useCons, skipBlind, heroMax, handSize, maxHands, maxDisc, debuffed, bonds, baseOf, destroy, randEmb, relic, chipOf, room };
+const API = { rnd, pick, chance, addCard, copyCard, randPlain, randEnh, killRand, giveSpell, giveOcc, addHero, randHero, consMax, levelUp, opts, any, addTag, load, bf, mkSeed, interest, canPay, cost, relicCost, swapBoss, isFace, alive, mostPlayed, openPack, reprice, newRun, targetOf, target, foeOf, boss, startBlind, evalHand, score, estimate, canPlay, play, discard, collect, reroll, rrCost, buy, choose, skipPack, leaveShop, sellHero, sellCons, moveHero, sellPrice, useCons, skipBlind, heroMax, handSize, maxHands, maxDisc, debuffed, bonds, baseOf, destroy, randEmb, relic, chipOf, room };
 R.BC = API;
 })(typeof window != 'undefined' ? window : globalThis);
